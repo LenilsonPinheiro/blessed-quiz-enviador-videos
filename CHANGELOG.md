@@ -2,6 +2,22 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [Regras] - 2026-02-27
+
+### Adicionado
+- ✅ **REGRAS_OURO_COPIAS_E_VERSOES.md** - Regra de ouro global e permanente para preservação obrigatória de documentação, comentários, logs e prints em cópias e novas versões de programas
+  - Regra fundamental: NUNCA dispense, apague, esconda ou esqueça documentação, comentários, logs, prints, testes e configurações ao criar clones, novas versões ou programas derivados
+  - Processo obrigatório completo com checklist de validação
+  - Exemplos práticos de código correto e incorreto
+  - Aplicável a todas as IAs que trabalham no projeto
+
+### Modificado
+- ✅ **REGRAS_ATUALIZACAO_OBRIGATORIA.md** - Adicionada referência à regra de ouro para cópias e versões
+- ✅ **AVISOS_OBRIGATORIOS_IA.md** - Adicionada seção sobre regra de ouro para cópias e versões
+- ✅ **DOCUMENTACAO_IA_COMPLETA.md** - Adicionada seção sobre regra de ouro para cópias e versões
+
+---
+
 ## [V26.6-MultiSource] - 2026-02-27
 
 ### Adicionado
