@@ -84,6 +84,7 @@ Com isso, sempre que você executar um script Python (`.py`) dentro do VSCode (p
 ## Scripts Principais
 
 -   `BlessedQuizz_Short_youtube_sender_Choicer_V26.py`: ⭐ **ATUAL** - O script principal que gerencia a lógica de seleção, formatação de metadados e upload dos vídeos para o YouTube. Inclui saneamento automático, correção de uploads parciais, validação de vídeos defeituosos, sistema de checkpoint e **integração completa do Report Generator**.
+-   `BlessedQuizz_Short_youtube_sender_Choicer_V26_MultiSource.py`: ⭐ **CLONE COM MULTI-UNIDADE** - Clone do programa principal com funcionalidades adicionais de busca em múltiplas unidades (D:, E:) e suporte para Google Drive via link compartilhado. Inclui fallback automático quando o diretório principal falha. Veja `DOCUMENTACAO_MULTISOURCE.md` para detalhes.
 -   `DEPRECATED/code/BlessedQuizz_Short_youtube_sender_Choicer_V25.py`: Versão anterior (movida para DEPRECATED).
 -   `report_generator.py` ⭐ **RECOMENDADO (v7.4)**: Script completo de Business Intelligence, sincronização e limpeza automática. Combina análise de dados, geração de relatórios visuais profissionais, resumos executivos (qualitativo, quantitativo, técnico e executivo) e ações de manutenção do sistema. **NOVO**: Tratamento robusto de quota excedida, matching melhorado (+58% de correspondência), validação contínua e correção automática de schema. Veja `README_REPORT_GENERATOR.md` para detalhes completos.
 -   `ENVIADOR DE VIDEOS X/BlessedQuizz_X_V3_qtde_videos.py`: Script para upload de vídeos para a plataforma X (Twitter).

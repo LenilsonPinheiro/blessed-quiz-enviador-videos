@@ -95,6 +95,45 @@ Sistema automatizado completo para gerenciamento de upload de vídeos para múlt
 **Linhas de Código:** ~8.040  
 **Complexidade:** ⭐⭐⭐⭐⭐ (Muito Alta)
 
+### 1.1. BlessedQuizz_Short_youtube_sender_Choicer_V26_MultiSource.py
+
+**Status:** ✅ Ativo (Clone com Multi-Unidade)  
+**Linhas de Código:** ~8.500+  
+**Complexidade:** ⭐⭐⭐⭐⭐ (Muito Alta)
+
+#### Funcionalidades Adicionais
+
+1. **Busca em Múltiplas Unidades**
+   - Tenta diretório principal (D:)
+   - Tenta unidades alternativas (E:, F:, etc.)
+   - Logs detalhados de cada tentativa
+
+2. **Suporte para Google Drive**
+   - Acessa via link compartilhado
+   - Fallback quando unidades locais falham
+   - Requer Google Drive File Stream/Backup and Sync
+
+3. **Fallback Automático**
+   - Sistema tenta todas as opções automaticamente
+   - Usa primeira opção disponível
+   - Logs informativos de qual opção foi usada
+
+#### Funções Principais Adicionais
+
+- `find_path_in_alternative_drives()` - Busca em unidades alternativas
+- `extract_folder_id_from_google_drive_link()` - Extrai ID do Google Drive
+- `access_google_drive_folder()` - Acessa pasta do Google Drive
+- `find_source_path_with_fallback()` - Busca com fallback automático
+
+#### Configurações Adicionais
+
+- `ALTERNATIVE_DRIVES` - Lista de unidades alternativas
+- `GOOGLE_DRIVE_SHARED_LINKS` - Links compartilhados do Google Drive
+- `ENABLE_MULTI_DRIVE_SEARCH` - Habilitar/desabilitar busca multi-unidade
+- `ENABLE_GOOGLE_DRIVE_SEARCH` - Habilitar/desabilitar busca no Google Drive
+
+**Consulte:** `DOCUMENTACAO_MULTISOURCE.md` para detalhes completos.
+
 #### Funcionalidades Principais
 
 1. **Upload Automático de Vídeos**

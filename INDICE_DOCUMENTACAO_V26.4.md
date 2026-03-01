@@ -49,6 +49,23 @@ Se você é uma IA trabalhando neste projeto pela primeira vez, leia os document
 
 ## 📁 DOCUMENTOS POR CATEGORIA
 
+### 🆕 Documentação MultiSource (V26.6-MultiSource)
+
+📄 **`DOCUMENTACAO_MULTISOURCE.md`** ⭐ **NOVO**
+- Documentação completa do clone com busca multi-unidade
+- Configuração de unidades alternativas (D:, E:)
+- Configuração do Google Drive
+- Guia de uso e troubleshooting
+- Comparação com programa principal
+
+📄 **`test_multisource_search.py`** ⭐ **NOVO**
+- Testes específicos para funcionalidades multi-unidade
+- Validação de busca em múltiplas unidades
+- Testes de Google Drive
+- Testes de fallback automático
+
+---
+
 ### 🚀 Otimizações e Performance
 - `OTIMIZACOES_V26.4.md` - Detalhes técnicos das otimizações V26.4
 - `GUIA_IA_TESTES_V26.4.md` - Guia completo de testes e execução

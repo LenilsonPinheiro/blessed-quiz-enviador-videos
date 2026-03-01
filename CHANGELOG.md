@@ -2,6 +2,41 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [V26.6-MultiSource] - 2026-02-27
+
+### Adicionado
+- ✅ **NOVO**: Clone do programa com busca multi-unidade e Google Drive
+  - Arquivo: `BlessedQuizz_Short_youtube_sender_Choicer_V26_MultiSource.py`
+  - Busca automática em múltiplas unidades (D:, E:)
+  - Suporte para Google Drive via link compartilhado
+  - Fallback automático quando diretório principal falha
+  - Logs e prints detalhados de cada tentativa
+  - Funções novas:
+    - `find_path_in_alternative_drives()` - Busca em unidades alternativas
+    - `extract_folder_id_from_google_drive_link()` - Extrai ID do Google Drive
+    - `access_google_drive_folder()` - Acessa pasta do Google Drive
+    - `find_source_path_with_fallback()` - Busca com fallback automático
+  - Configurações novas:
+    - `ALTERNATIVE_DRIVES` - Lista de unidades alternativas
+    - `GOOGLE_DRIVE_SHARED_LINKS` - Links compartilhados do Google Drive
+    - `ENABLE_MULTI_DRIVE_SEARCH` - Habilitar/desabilitar busca multi-unidade
+    - `ENABLE_GOOGLE_DRIVE_SEARCH` - Habilitar/desabilitar busca no Google Drive
+- ✅ **NOVO**: `test_multisource_search.py` - Testes para funcionalidades multi-unidade
+- ✅ **NOVO**: Documentação atualizada com instruções de uso
+
+### Modificado
+- ✅ Funções que usam `source_path` agora usam `find_source_path_with_fallback()`
+  - `check_category_has_videos()` - Verifica disponibilidade com fallback
+  - `process_single_upload_for_type_lang()` - Processa upload com fallback
+  - `count_available_videos_for_sequence()` - Conta vídeos com fallback
+  - Funções de busca de vídeos longos - Usam fallback
+
+### Impacto
+- ✅ Sistema mais resiliente a falhas de diretório
+- ✅ Suporte para múltiplas unidades de armazenamento
+- ✅ Integração com Google Drive para backup/fallback
+- ✅ Logs mais informativos sobre localização de arquivos
+
 ## [V26.6] - 2026-02-27
 
 ### Adicionado

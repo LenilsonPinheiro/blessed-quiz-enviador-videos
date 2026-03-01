@@ -105,17 +105,56 @@ Este documento serve como **índice e resumo** de toda a documentação criada p
 
 ---
 
+### 6. DOCUMENTACAO_MULTISOURCE.md ⭐
+
+**Propósito:** Documentação completa do clone com busca multi-unidade e Google Drive.
+
+**Conteúdo:**
+- ✅ Funcionalidades adicionais (busca multi-unidade, Google Drive)
+- ✅ Configuração de unidades alternativas
+- ✅ Configuração do Google Drive
+- ✅ Guia de uso completo
+- ✅ Troubleshooting
+- ✅ Comparação com programa principal
+
+**Quando Usar:**
+- Ao usar o programa MultiSource
+- Para configurar busca em múltiplas unidades
+- Para configurar Google Drive
+- Para entender diferenças do programa principal
+
+---
+
+### 7. test_multisource_search.py
+
+**Propósito:** Testes específicos para funcionalidades multi-unidade.
+
+**Conteúdo:**
+- ✅ Testes de importação
+- ✅ Testes de extração de ID do Google Drive
+- ✅ Testes de busca em unidades alternativas
+- ✅ Testes de configurações
+- ✅ Testes de função de fallback
+
+**Quando Usar:**
+- Para validar funcionalidades multi-unidade
+- Para testar configurações
+- Para verificar se tudo está funcionando
+
+---
+
 ## 📊 Estatísticas da Documentação
 
 ### Documentos Criados
 
-- **Total:** 5 documentos principais
-- **Linhas de Documentação:** ~3.500+
+- **Total:** 7 documentos principais (+ testes)
+- **Linhas de Documentação:** ~4.500+
 - **Cobertura:** 100% dos componentes principais
 
 ### Componentes Documentados
 
-- ✅ Script Principal (V26.4)
+- ✅ Script Principal (V26.6)
+- ✅ Script MultiSource (V26.6-MultiSource) 🆕
 - ✅ Report Generator (v7.7)
 - ✅ Validação de Vídeos
 - ✅ Uploaders (X/Twitter, TikTok)
@@ -123,6 +162,8 @@ Este documento serve como **índice e resumo** de toda a documentação criada p
 - ✅ Estrutura de Arquivos
 - ✅ Dependências
 - ✅ Histórico Completo
+- ✅ Busca Multi-Unidade 🆕
+- ✅ Google Drive Integration 🆕
 
 ---
 
@@ -169,8 +210,11 @@ Este documento serve como **índice e resumo** de toda a documentação criada p
 - [x] HISTORICO_EVOLUCAO_DETALHADO.md
 - [x] README_GIT.md
 - [x] INICIALIZAR_GIT.bat
+- [x] DOCUMENTACAO_MULTISOURCE.md 🆕
+- [x] test_multisource_search.py 🆕
 - [x] .gitignore atualizado
 - [x] README.md atualizado
+- [x] CHANGELOG.md atualizado
 
 ### Documentação Existente Mantida
 
@@ -221,5 +265,5 @@ Toda a documentação necessária foi criada e está disponível. O projeto est�
 - ✅ Evolução
 - ✅ Versionamento com Git
 
-**Última Atualização:** 2026-02-27
+**Última Atualização:** 2026-02-27 (V26.6-MultiSource adicionado)
 
