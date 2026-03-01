@@ -2,6 +2,27 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [V26.6] - 2026-02-27
+
+### Adicionado
+- ✅ **NOVO**: Opção 7 - Agendamento Triplo Balanceado (9 vídeos/dia - distribuídos igualmente por idioma)
+  - Distribui 9 vídeos por dia: 3 PT-BR + 3 EN-US + 3 ES-ES
+  - Cada horário (05:30, 11:30, 17:55) tem 1 vídeo de cada idioma
+  - Usa sequência `INTERLEAVED_UPLOAD_SEQUENCE_BALANCED_BY_LANG`
+  - Ideal para distribuição equilibrada entre idiomas
+  - Localização: `show_scheduling_mode_menu()` linha ~6162
+
+### Modificado
+- ✅ Versão do script atualizada de V26.4 para V26.6
+- ✅ `GUIA_MENUS_SIMPLES.md` atualizado com Opção 7
+- ✅ Comentários no código atualizados com referência à Opção 7
+- ✅ Menu de agendamento expandido para 7 opções (antes: 6)
+
+### Impacto
+- ✅ Usuários podem escolher distribuição balanceada por idioma
+- ✅ Melhor controle sobre quantidade de vídeos por idioma
+- ✅ Opção adicional para estratégias de publicação
+
 ## [V26.5] - 2026-02-27
 
 ### Adicionado

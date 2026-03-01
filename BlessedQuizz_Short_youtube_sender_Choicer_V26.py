@@ -54,8 +54,8 @@ if sys.platform == 'win32':
 # --- DOCUMENTAÇÃO E RESUMO GERAL DO SCRIPT ---
 # ===================================================================================
 #
-# Versão do Script: 26.4 (Otimização e Eficiência Total)
-# Última Atualização: 19 de Janeiro de 2026
+# Versão do Script: 26.6 (Opção 7 - Agendamento Triplo Balanceado)
+# Última Atualização: 27 de Fevereiro de 2026
 #
 # ------------------------------------------------------------------------------
 # DESCRIÇÃO GERAL
@@ -337,6 +337,19 @@ if sys.platform == 'win32':
 # ------------------------------------------------------------------------------
 # HISTÓRICO DE VERSÕES
 # ------------------------------------------------------------------------------
+#
+# V26.6 (27/02/2026) - Opção 7 - Agendamento Triplo Balanceado
+#   - Nova opção 7: Agendamento Triplo Balanceado (9 vídeos/dia - distribuídos igualmente por idioma)
+#   - Distribuição: 3 PT-BR + 3 EN-US + 3 ES-ES por dia
+#   - Cada horário tem 1 vídeo de cada idioma
+#   - Usa sequência INTERLEAVED_UPLOAD_SEQUENCE_BALANCED_BY_LANG
+#   - Ideal para distribuição equilibrada entre idiomas
+#
+# V26.5 (27/02/2026) - Documentação Completa
+#   - Documentação completa para IAs criada
+#   - Regras de atualização obrigatória estabelecidas
+#   - Histórico de evolução detalhado
+#   - Sistema Git configurado
 #
 # V26.4 (19/01/2026) - Otimização e Eficiência Total
 #   - Detecção inteligente de categorias com vídeos

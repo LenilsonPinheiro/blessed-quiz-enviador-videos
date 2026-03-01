@@ -108,8 +108,8 @@ Sistema automatizado completo para gerenciamento de upload de vídeos para múlt
    - Agendamento simples (1 horário/dia)
    - Agendamento triplo (3 horários/dia)
    - Agendamento até limite de quota
-   - Agendamento triplo light (9 vídeos/dia)
-   - Agendamento triplo balanceado (9 vídeos/dia, distribuído por idioma)
+   - Opção 6: Agendamento triplo light (9 vídeos/dia)
+   - Opção 7: Agendamento triplo balanceado (9 vídeos/dia, distribuído igualmente por idioma - 3 PT-BR + 3 EN-US + 3 ES-ES)
 
 3. **Sincronização de Playlists**
    - 4 estratégias: none, full_sync_day, hybrid_10_videos, hybrid_20_videos

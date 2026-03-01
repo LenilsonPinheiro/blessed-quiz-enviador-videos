@@ -76,6 +76,46 @@
 
 ---
 
+### [6] Agendamento Triplo Light 📊
+**O que é:** Agenda vídeos em 3 horários diferentes por dia (versão leve)  
+**Quando publica:** 05:30, 11:30 e 17:55 (manhã, almoço, tarde)  
+**Quantos vídeos:** 3 vídeos × 3 horários = 9 vídeos/dia  
+**Exemplo:**
+- Dia 1: 3 vídeos às 05:30 + 3 às 11:30 + 3 às 17:55 = 9 vídeos
+- Dia 2: mesma coisa
+- ...
+
+**👍 Use se:**
+- Quer ritmo mais leve (9 vídeos/dia em vez de 18)
+- Quer distribuir publicações ao longo do dia
+- Tem conteúdo suficiente para vários dias
+
+---
+
+### [7] Agendamento Triplo Balanceado ⚖️
+**O que é:** Agenda 9 vídeos por dia, distribuídos igualmente por idioma  
+**Quando publica:** 05:30, 11:30 e 17:55 (manhã, almoço, tarde)  
+**Quantos vídeos:** 9 vídeos/dia (3 PT-BR + 3 EN-US + 3 ES-ES)  
+**Distribuição:** Cada horário tem 1 vídeo de cada idioma  
+**Exemplo:**
+- Dia 1:
+  - 05:30: 1 PT-BR + 1 EN-US + 1 ES-ES = 3 vídeos
+  - 11:30: 1 PT-BR + 1 EN-US + 1 ES-ES = 3 vídeos
+  - 17:55: 1 PT-BR + 1 EN-US + 1 ES-ES = 3 vídeos
+  - Total: 9 vídeos (3 de cada idioma)
+- Dia 2: mesma distribuição
+
+**👍 Use se:**
+- Quer distribuição equilibrada entre idiomas
+- Quer garantir que cada idioma tenha a mesma quantidade de vídeos
+- Quer manter consistência entre idiomas
+
+**Diferença da Opção 3:**
+- Opção 3: 18 vídeos/dia (sequência intercalada completa)
+- Opção 7: 9 vídeos/dia (balanceado por idioma, 1 de cada por horário)
+
+---
+
 ## 🔄 MENU 2: ESTRATÉGIA DE SINCRONIZAÇÃO
 
 **Pergunta:** "Além de enviar vídeos novos, quer SINCRONIZAR vídeos antigos?"
