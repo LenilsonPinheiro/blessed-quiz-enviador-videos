@@ -1,4 +1,25 @@
-# ⚠️ AVISOS OBRIGATÓRIOS PARA IAs E DESENVOLVEDORES ⚠️
+# ⚠️ AVISOS OBRIGATÓRIOS PARA IAs E DESENVOLVEDORES
+
+---
+
+## 🏆 REGRA DE OURO - CÓPIAS E VERSÕES
+
+**⚠️ ATENÇÃO CRÍTICA:** Antes de criar clone, nova versão ou programa derivado, **LEIA OBRIGATORIAMENTE:**
+
+📄 **`REGRAS_OURO_COPIAS_E_VERSOES.md`** - Regra de ouro para cópias e versões
+
+**REGRA FUNDAMENTAL:** Quando copiar programa para melhorias, novas funcionalidades ou novas versões:
+- ✅ **NUNCA** dispense documentação
+- ✅ **NUNCA** apague comentários
+- ✅ **NUNCA** remova logs
+- ✅ **NUNCA** remova prints
+- ✅ **NUNCA** remova testes
+- ✅ **NUNCA** esconda funcionalidades
+
+**PRESERVE TUDO. DOCUMENTE TUDO. ATUALIZE TUDO.**
+
+---
+ ⚠️
 
 **ESTE DOCUMENTO É OBRIGATÓRIO E DEVE SER LIDO ANTES DE QUALQUER MODIFICAÇÃO NOS ARQUIVOS DESTE PROJETO.**
 

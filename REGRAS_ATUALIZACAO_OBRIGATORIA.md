@@ -1,8 +1,27 @@
 # 📋 Regras de Atualização Obrigatória Permanente
 
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data de Criação:** 2026-02-27  
+**Última Atualização:** 2026-02-27  
 **Status:** ✅ OBRIGATÓRIO E PERMANENTE
+
+---
+
+## 🏆 REGRA DE OURO - CÓPIAS E VERSÕES
+
+**⚠️ ATENÇÃO CRÍTICA:** Consulte também `REGRAS_OURO_COPIAS_E_VERSOES.md` para regras específicas sobre cópias de programas e novas versões.
+
+**REGRA FUNDAMENTAL:** Quando criar clone, nova versão ou programa derivado, **NUNCA** dispense, apague, esconda ou esqueça:
+- ✅ Documentação
+- ✅ Comentários
+- ✅ Logs
+- ✅ Prints
+- ✅ Testes
+- ✅ Configurações
+
+**Consulte:** `REGRAS_OURO_COPIAS_E_VERSOES.md` para detalhes completos.
+
+---
 
 ---
 

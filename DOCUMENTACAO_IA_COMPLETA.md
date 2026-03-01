@@ -22,6 +22,24 @@ Este documento serve como **referência completa e obrigatória** para todas as 
 
 ---
 
+## 🏆 REGRA DE OURO - CÓPIAS E VERSÕES
+
+**⚠️ ATENÇÃO CRÍTICA:** Antes de criar clone, nova versão ou programa derivado:
+
+📄 **LEIA OBRIGATORIAMENTE:** `REGRAS_OURO_COPIAS_E_VERSOES.md`
+
+**REGRA FUNDAMENTAL:** Quando copiar programa:
+- ✅ **PRESERVE** toda documentação
+- ✅ **PRESERVE** todos os comentários
+- ✅ **PRESERVE** todos os logs
+- ✅ **PRESERVE** todos os prints
+- ✅ **PRESERVE** todos os testes
+- ✅ **NUNCA** dispense, apague, esconda ou esqueça nada
+
+---
+
+---
+
 ## 📋 Índice
 
 1. [Visão Geral do Projeto](#visão-geral-do-projeto)
