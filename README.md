@@ -4,6 +4,14 @@
 
 📚 **DOCUMENTAÇÃO COMPLETA**: Para documentação detalhada de funcionalidades, arquitetura, requisitos funcionais e não funcionais, consulte **DOCUMENTACAO_COMPLETA.md** (consolidada e atualizada).
 
+🤖 **DOCUMENTAÇÃO PARA IA**: Para IAs que trabalham neste projeto, consulte **DOCUMENTACAO_IA_COMPLETA.md** - documentação completa e detalhada de todos os programas, histórico de evolução e regras de atualização obrigatória.
+
+📋 **REGRAS DE ATUALIZAÇÃO**: Todas as modificações devem seguir as **REGRAS_ATUALIZACAO_OBRIGATORIA.md** - regras permanentes e obrigatórias para atualização de documentação, comentários, logs e prints.
+
+📜 **HISTÓRICO DE EVOLUÇÃO**: Consulte **HISTORICO_EVOLUCAO_DETALHADO.md** para entender a evolução completa do projeto desde a versão inicial até a atual.
+
+🚀 **GIT**: Para usar o Git, consulte **README_GIT.md** e execute **INICIALIZAR_GIT.bat** para inicializar o repositório.
+
 ---
 
 ## 🚀 Início Rápido

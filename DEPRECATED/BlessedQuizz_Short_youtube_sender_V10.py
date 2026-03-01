@@ -1,0 +1,1574 @@
+# -*- coding: utf-8 -*-
+
+# DEBUG: Added print to check if script starts processing
+print("DEBUG: Script file is being processed.")
+
+import os
+import random
+import sys
+import time
+import logging
+import shutil
+import re
+import sqlite3
+from pathlib import Path
+from typing import Optional, Tuple, List, Dict, Any
+from datetime import datetime, timedelta, date, timezone
+
+# Google API Libraries
+# DEBUG: Added print to check if imports start
+print("DEBUG: Starting Google API imports.")
+import google.oauth2.credentials # type: ignore
+import google_auth_oauthlib.flow # type: ignore
+from googleapiclient.discovery import build # type: ignore
+from googleapiclient.errors import HttpError # type: ignore
+from googleapiclient.http import MediaFileUpload # type: ignore
+from google.auth.transport.requests import Request # type: ignore
+# DEBUG: Added print to check if imports finish
+print("DEBUG: Finished Google API imports.")
+
+
+# --- Configuration Section ---
+# DEBUG: Added print to check if configuration starts
+print("DEBUG: Starting Configuration Section.")
+# Centralized configuration variables for easy modification.
+
+# Common Settings
+CLIENT_SECRETS_FILE = 'client_secret_Enviador_BlessedQUIZ.json'
+TOKEN_PICKLE_FILE = 'token.json'
+API_SERVICE_NAME = 'youtube'
+API_VERSION = 'v3'
+
+SCOPES = [
+    'https://www.googleapis.com/auth/youtube',
+    'https://www.googleapis.com/auth/youtube.force-ssl'
+]
+
+# Database Configuration
+DB_PATH = Path(r'G:\Outros computadores\DELL ALIENWARE\python\Blessed_Quiz\GERA SALMOS\Blessed_Quiz.db')
+DB_TABLE_QUIZZES = 'Quizzes'
+DB_COLUMN_SENT_DATE = 'dt_envio_youtube'
+# AVISO: DB_COLUMN_FOLDER_NAME não é usada para marcar quizzes como enviados na lógica atual.
+# É usada apenas pela função get_unsent_quizzes, que não é crítica para a seleção de vídeos no estilo V9.
+DB_COLUMN_FOLDER_NAME = 'nome_pasta'
+# Colunas usadas para identificar o quiz ao marcar como enviado, baseadas na estrutura "psalm_verse" do nome da pasta.
+DB_KEY_COLUMN_PSALM = 'psalm_number' # Coluna para o número do Salmo
+DB_KEY_COLUMN_VERSE = 'verse_number' # Coluna para o número do Versículo (corrigido)
+
+# Video/Thumbnail/Subtitle Selection
+ALLOWED_VIDEO_EXTENSIONS = ('.mp4', '.mov', '.avi', '.wmv', '.mkv', '.flv')
+ALLOWED_THUMBNAIL_EXTENSIONS = ('.jpg', '.jpeg', '.png')
+ALLOWED_SUBTITLE_EXTENSION = '.srt'
+
+# Language Specific Configuration
+# Define paths, templates, etc., for each language.
+LANGUAGES: Dict[str, Dict[str, Any]] = {
+    "EN-US": {
+        "source_path": Path(r'C:\Medias Blessed Quiz\Shorts\EN-US'),
+        "sended_path": Path(r'C:\Medias Blessed Quiz\Shorts\EN-US\Sended'),
+        "title_template": "#Blessed #Quiz #{psalm_label} {psalm_num} #{verse_label} {verse_num} #Shorts {srt_name_part}",
+        "description_template": """
+🌟 Challenge Yourself and Get Inspired! 🌟
+
+Are you ready for a quick and enriching challenge? 🤔 Then don't miss our Blessed Quiz! 🎉
+
+On our YouTube channel, you'll find:
+
+📖 Deep teachings that touch the heart
+💬 Words of wisdom for your daily life
+🤝 Advice that makes a difference
+🧠 Bible quizzes to test your knowledge
+📚 Interesting facts about the Bible you never imagined!
+✨ Subscribe now and transform your spiritual journey! ✨
+
+👉 Subscribe here! https://www.youtube.com/@BlessedQuizz
+
+🔔 Click the bell so you don't miss any inspiring content! 🚀
+
+Let's walk this path of faith and knowledge together! 🙏💡
+
+{subtitle_text}
+
+#blessedquiz #shorts #quiz #challenge #fun #english #portugues #brasil #portugal #europa #eua #usa #biblequiz #biblicalquestions #biblechallenge #christianquiz #biblethought #biblicalreflection #biblewordoftheday #verseoftheday #dailygospel #christianity #christianfaith #bibleteachings #biblestudy #biblestories #JesusChrist #Bible #prayer #christianlife #devotional #interactivequiz #bibletest #learnthebible #bibleknowledge #shortbiblevideo #shortsformat #biblemessage #christianinspiration #christians #evangelicals #religion #spirituality #youtubeshortsbible #christianshorts #shortbiblevideos #shortsvideos #bibletrivia #biblefun #psalm #verse #bibleverse #biblequizchallenge #bibletriviachallenge #biblefunquiz #bibleknowledgequiz #desafio #diversão #inglês #vídeoscurtosbíblicos #vídeosshorts #triviabíblica #diversãobíblica #salmo #versículo #versículobíblico #desafiodequizbíblico #desafiodetriviabíblica #quizdivertidobíblico #quizdeconhecimentobíblico
+""",
+        "tags": ["blessed quiz", "shorts", "quiz bíblico", "desafio bíblico", "quiz cristão", "ensinamentos bíblicos", "estudo bíblico", "palavra de deus", "versículo bíblico", "cristianismo", "fé cristã", "vídeos curtos bíblicos", "youtube shorts bíblia", "trivia bíblica", "curiosidades bíblicas"],
+        "category_id": "24", # Entertainment
+        "playlist_name": "Blessed Quiz EN-US",
+        "playlist_id": None, # Will be fetched/created at runtime
+        "lang_code_iso": "en",
+        "location_description": "United States",
+        "location_lat": 39.8283,
+        "location_lon": -98.5795,
+        "psalm_label": "Psalm",
+        "verse_label": "Verse",
+        "subtitle_track_name": "English Subtitles" # Name for the caption track
+    },
+    "PT-BR": {
+        "source_path": Path(r'C:\Medias Blessed Quiz\Shorts\PT-BR'),
+        "sended_path": Path(r'C:\Medias Blessed Quiz\Shorts\PT-BR\Sended'),
+        "title_template": "#Blessed #Quiz #{psalm_label} {psalm_num} #{verse_label} {verse_num} #Shorts {srt_name_part}",
+        "description_template": """
+🌟 Desafie-se e Inspire-se! 🌟
+
+Você está pronto para um desafio rápido e enriquecedor? 🤔 Então, não perca o nosso Blessed Quiz! 🎉
+
+No nosso canal do YouTube, você encontrará:
+
+📖 Ensinamentos profundos que tocam o coração
+💬 Palavras de sabedoria para o seu dia a dia
+🤝 Aconselhamentos que fazem a diferença
+🧠 Quizzes bíblicos para testar seus conhecimentos
+📚 Fatos interessantes sobre a Bíblia que você nunca imaginou!
+✨ Inscreva-se agora e transforme sua jornada espiritual! ✨
+
+https://www.youtube.com/@BlessedQuizz
+
+🔔 Clique no sininho para não perder nenhum conteúdo inspirador! 🚀
+
+Vamos juntos nessa caminhada de fé e conhecimento! 🙏💡
+
+{subtitle_text}
+
+#blessedquiz #shorts #quiz #challenge #fun #english #portugues #brasil #portugal #europa #eua #usa #biblequiz #biblicalquestions #biblechallenge #christianquiz #biblethought #biblicalreflection #biblewordoftheday #verseoftheday #dailygospel #christianity #christianfaith #bibleteachings #biblestudy #biblestories #JesusChrist #Bible #prayer #christianlife #devotional #interactivequiz #bibletest #learnthebible #bibleknowledge #shortbiblevideo #shortsformat #biblemessage #christianinspiration #christians #evangelicals #religion #spirituality #youtubeshortsbible #christianshorts #shortbiblevideos #shortsvideos #bibletrivia #biblefun #psalm #verse #bibleverse #biblequizchallenge #bibletriviachallenge #biblefunquiz #bibleknowledgequiz #desafio #diversão #inglês #vídeoscurtosbíblicos #vídeosshorts #triviabíblica #diversãobíblica #salmo #versículo #versículobíblico #desafiodequizbíblico #desafiodetriviabíblica #quizdivertidobíblico #quizdeconhecimentobíblico
+""",
+        "tags": ["blessed quiz", "shorts", "quiz bíblico", "desafio bíblico", "quiz cristão", "ensinamentos bíblicos", "estudo bíblico", "palavra de deus", "versículo bíblico", "cristianismo", "fé cristã", "vídeos curtos bíblicos", "youtube shorts bíblia", "trivia bíblica", "curiosidades bíblicas"],
+        "category_id": "24", # Entertainment
+        "playlist_name": "Blessed Quiz PT-BR",
+        "playlist_id": None, # Will be fetched/created at runtime
+        "lang_code_iso": "pt-BR",
+        "location_description": "United States",
+        "location_lat": 39.8283,
+        "location_lon": -98.5795,
+        "psalm_label": "Salmo",
+        "verse_label": "Versículo",
+        "subtitle_track_name": "Legendas em Português" # Name for the caption track
+    }
+}
+
+# General Video Settings
+VIDEO_PRIVACY_STATUS = 'public' # 'private', 'public', 'unlisted'
+
+# Scheduling Configuration
+ENABLE_SCHEDULING = True
+# If True, attempts to find the latest scheduled video and starts scheduling from the next day.
+# If False, or if no scheduled videos are found, starts from today (or the date implied by SCHEDULE_BASE_DATETIME_ISO).
+START_SCHEDULING_AFTER_LAST_UPLOADED = True
+# Defines how many *consecutive* days from the determined start date will be scheduled.
+# If ENABLE_SCHEDULING = False, this variable is ignored.
+# If ENABLE_SCHEDULING = True and NUM_DAYS_TO_SCHEDULE = 1, schedules for the start date.
+# If ENABLE_SCHEDULING = True and NUM_DAYS_TO_SCHEDULE > 1, schedules for the start date, the next day, etc.
+NUM_DAYS_TO_SCHEDULE = 10
+
+# Defines the BASE TIME and TIMEZONE for daily scheduling.
+# The date will be calculated dynamically. The format MUST be ISO 8601.
+# Example: "2024-12-31T20:00:00-03:00" - We will use T20:00:00-03:00 from this example.
+# If this string is invalid, a default (21:00:00 UTC) will be used.
+SCHEDULE_BASE_DATETIME_ISO = "2024-04-27T20:00:00-03:00"
+
+# Custom Thumbnail Configuration
+ENABLE_CUSTOM_THUMBNAIL = True
+
+# Subtitle Configuration
+# ENABLE_SUBTITLE_UPLOAD = True: Se definido como True, o script tentará encontrar um arquivo .srt correspondente ao vídeo e fará o upload dele como uma faixa de legenda para o YouTube.
+# ENABLE_SUBTITLE_UPLOAD = False: Se definido como False, o script não tentará fazer o upload de legendas, mesmo que um arquivo .srt exista.
+ENABLE_SUBTITLE_UPLOAD = False 
+
+
+APPEND_SUBTITLES_TO_DESCRIPTION = True
+SUBTITLE_DESCRIPTION_PLACEHOLDER = "Legendas não disponíveis para descrição." # Text if no SRT found or read fails
+# DEBUG: Added print to check if configuration finishes
+print("DEBUG: Finished Configuration Section.")
+
+
+# --- Logging Configuration ---
+# DEBUG: Added print to check if logging setup starts
+print("DEBUG: Setting up logging.")
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s [%(funcName)s:%(lineno)d] - %(message)s',
+    handlers=[
+        logging.FileHandler("youtube_uploader.log", encoding='utf-8'),
+        logging.StreamHandler()
+    ]
+)
+# DEBUG: Added print to check if logging setup finishes
+print("DEBUG: Logging setup finished.")
+
+
+# --- Database Helper Functions ---
+
+def connect_db(db_path: Path) -> Optional[sqlite3.Connection]:
+    """Connects to the SQLite database."""
+    logging.info(f"Attempting to connect to database: {db_path}")
+    if not db_path.is_file():
+        logging.error(f"Database file not found at: {db_path}")
+        return None
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row # Access columns by name
+        logging.info("Database connection successful.")
+        return conn
+    except sqlite3.Error as e:
+        logging.error(f"Database connection failed: {e}", exc_info=True)
+        return None
+
+def initialize_db(conn: sqlite3.Connection):
+    """
+    Checks if the 'dt_envio_youtube' column exists in the 'Quizzes' table
+    and creates it if it doesn't.
+    """
+    logging.info(f"Initializing database: Checking for '{DB_COLUMN_SENT_DATE}' column in '{DB_TABLE_QUIZZES}' table.")
+    try:
+        cursor = conn.cursor()
+
+        # Check if table exists (optional but safer)
+        cursor.execute(f"SELECT name FROM sqlite_master WHERE type='table' AND name='{DB_TABLE_QUIZZES}';")
+        if not cursor.fetchone():
+            logging.error(f"Database table '{DB_TABLE_QUIZZES}' not found. Cannot proceed with column check/creation.")
+            # Depending on expected DB structure, might raise an error or exit
+            return # Or raise Exception(f"Table {DB_TABLE_QUIZZES} not found")
+
+        # Check if column exists
+        cursor.execute(f"PRAGMA table_info({DB_TABLE_QUIZZES});")
+        columns = [info[1] for info in cursor.fetchall()] # info[1] is the column name
+
+        if DB_COLUMN_SENT_DATE not in columns:
+            logging.warning(f"Column '{DB_COLUMN_SENT_DATE}' not found in table '{DB_TABLE_QUIZZES}'. Creating it.")
+            # Add the column as TEXT, which is suitable for 'dd/mm/yyyy'
+            cursor.execute(f"ALTER TABLE {DB_TABLE_QUIZZES} ADD COLUMN {DB_COLUMN_SENT_DATE} TEXT;")
+            conn.commit()
+            logging.info(f"Column '{DB_COLUMN_SENT_DATE}' created successfully.")
+        else:
+            logging.info(f"Column '{DB_COLUMN_SENT_DATE}' already exists.")
+
+    except sqlite3.Error as e:
+        logging.error(f"Database initialization failed: {e}", exc_info=True)
+        # Depending on severity, might re-raise or exit
+    except Exception as e:
+        logging.error(f"An unexpected error occurred during DB initialization: {e}", exc_info=True)
+
+def get_unsent_quizzes(conn: sqlite3.Connection) -> List[str]:
+    """
+    Fetches the list of folder names for quizzes that have not been sent yet.
+    Assumes the folder name is stored in the DB_COLUMN_FOLDER_NAME column.    
+    NOTE: This function is not used in the V9-style video selection logic.
+    """
+    logging.info(f"Attempting to fetch unsent quizzes using identifier column '{DB_COLUMN_FOLDER_NAME}'.")
+    unsent_folders = []
+    try:
+        cursor = conn.cursor()
+
+        # Check if the identifier column actually exists before querying it
+        cursor.execute(f"PRAGMA table_info({DB_TABLE_QUIZZES});")
+        columns_in_db = [info[1] for info in cursor.fetchall()]
+        if DB_COLUMN_FOLDER_NAME not in columns_in_db:
+            logging.warning(f"Cannot fetch unsent quizzes: Column '{DB_COLUMN_FOLDER_NAME}' (defined by DB_COLUMN_FOLDER_NAME) does not exist in table '{DB_TABLE_QUIZZES}'. Returning empty list.")
+            return []
+
+        # Select folder names where the sent date column is NULL or an empty string
+        query = f"SELECT {DB_COLUMN_FOLDER_NAME} FROM {DB_TABLE_QUIZZES} WHERE {DB_COLUMN_SENT_DATE} IS NULL OR {DB_COLUMN_SENT_DATE} = '';"
+        logging.debug(f"Executing SQL for get_unsent_quizzes: {query}")
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        unsent_folders = [row[DB_COLUMN_FOLDER_NAME] for row in rows if row[DB_COLUMN_FOLDER_NAME]] # Ensure folder name is not empty
+        logging.info(f"Found {len(unsent_folders)} unsent quizzes (folder names).")
+        logging.debug(f"Unsent folders: {unsent_folders}")
+
+    except sqlite3.Error as e:
+        logging.error(f"Error fetching unsent quizzes from DB: {e}", exc_info=True)
+    except Exception as e:
+        logging.error(f"An unexpected error occurred fetching unsent quizzes: {e}", exc_info=True)
+
+    return unsent_folders
+
+def mark_quiz_as_sent(conn: sqlite3.Connection, folder_name: str, send_date: str):
+    """
+    Updates the 'dt_envio_youtube' column for a specific quiz.
+    The quiz is identified by parsing 'folder_name' (e.g., "35_23") into psalm and verse numbers,
+    which are then matched against columns specified by DB_KEY_COLUMN_PSALM and DB_KEY_COLUMN_VERSE.
+    send_date should be in 'dd/mm/yyyy' format.
+    """
+    logging.info(f"Attempting to mark quiz from folder '{folder_name}' as sent with date '{send_date}'.")
+
+    try:
+        parts = folder_name.split('_')
+        if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+            logging.error(f"Cannot mark quiz as sent: Folder name '{folder_name}' is not in the expected 'psalm_verse' format (e.g., '35_23').")
+            return
+
+        psalm_num_from_folder = parts[0]
+        verse_num_from_folder = parts[1]
+        logging.info(f"Parsed folder '{folder_name}' to Psalm: {psalm_num_from_folder}, Verse: {verse_num_from_folder} for DB update.")
+
+        cursor = conn.cursor()
+
+        # Check if the key columns actually exist before trying to update using them
+        cursor.execute(f"PRAGMA table_info({DB_TABLE_QUIZZES});")
+        columns_in_db = [info[1] for info in cursor.fetchall()]
+        if DB_KEY_COLUMN_PSALM not in columns_in_db:
+            logging.error(f"Cannot mark quiz as sent: Key column '{DB_KEY_COLUMN_PSALM}' does not exist in table '{DB_TABLE_QUIZZES}'. Please check DB_KEY_COLUMN_PSALM configuration.")
+            return
+        if DB_KEY_COLUMN_VERSE not in columns_in_db:
+            logging.error(f"Cannot mark quiz as sent: Key column '{DB_KEY_COLUMN_VERSE}' does not exist in table '{DB_TABLE_QUIZZES}'. Please check DB_KEY_COLUMN_VERSE configuration.")
+            return
+
+        query = f"UPDATE {DB_TABLE_QUIZZES} SET {DB_COLUMN_SENT_DATE} = ? WHERE {DB_KEY_COLUMN_PSALM} = ? AND {DB_KEY_COLUMN_VERSE} = ?;"
+        logging.debug(f"Executing SQL for mark_quiz_as_sent: {query} with params ('{send_date}', '{psalm_num_from_folder}', '{verse_num_from_folder}')")
+        
+        cursor.execute(query, (send_date, psalm_num_from_folder, verse_num_from_folder))
+        conn.commit()
+        if cursor.rowcount > 0:
+            logging.info(f"Successfully marked quiz (Psalm: {psalm_num_from_folder}, Verse: {verse_num_from_folder} from folder '{folder_name}') as sent in database.")
+        else:
+            logging.warning(f"Quiz from folder '{folder_name}' (Psalm: {psalm_num_from_folder}, Verse: {verse_num_from_folder}) was processed, but no matching row found in table '{DB_TABLE_QUIZZES}' to mark as sent. Ensure these psalm/verse numbers exist in your DB and match the types in the columns (e.g. TEXT or INTEGER).")
+    except sqlite3.Error as e:
+        logging.error(f"SQLite error marking quiz from folder '{folder_name}' as sent: {e}", exc_info=True)
+        conn.rollback()
+    except Exception as e:
+        logging.error(f"An unexpected error occurred marking quiz from folder '{folder_name}' as sent: {e}", exc_info=True)
+
+# --- YouTube API Helper Functions ---
+
+def get_authenticated_service() -> Optional[build]:
+    """Authenticates the user and returns an authorized YouTube service object."""
+    credentials: Optional[google.oauth2.credentials.Credentials] = None
+    token_path = Path(TOKEN_PICKLE_FILE)
+    secrets_path = Path(CLIENT_SECRETS_FILE)
+
+    logging.info("Attempting to authenticate with YouTube API.")
+
+    if not secrets_path.is_file():
+        logging.critical(f"OAuth client secrets file not found at: {CLIENT_SECRETS_FILE}")
+        logging.critical("Download it from Google Cloud Console > APIs & Services > Credentials")
+        return None
+
+    try:
+        if token_path.exists():
+            logging.info(f"Loading credentials from file: {token_path}")
+            credentials = google.oauth2.credentials.Credentials.from_authorized_user_file(str(token_path), SCOPES)
+
+        if not credentials or not credentials.valid:
+            if credentials and credentials.expired and credentials.refresh_token:
+                logging.info("Credentials expired, attempting to refresh...")
+                try:
+                    credentials.refresh(Request())
+                    logging.info("Credentials refreshed successfully.")
+                except Exception as e:
+                    logging.warning(f"Could not refresh token: {e}. Need re-authentication.")
+                    try:
+                        token_path.unlink(missing_ok=True) # Python 3.8+
+                        logging.info(f"Removed invalid token file: {token_path}")
+                    except OSError as unlink_err:
+                        logging.error(f"Error removing token file {token_path}: {unlink_err}")
+                    credentials = None
+            else:
+                 logging.info("No valid credentials found, starting authentication flow...")
+                 flow = google_auth_oauthlib.flow.InstalledAppFlow.from_client_secrets_file(
+                     str(secrets_path), SCOPES)
+                 credentials = flow.run_local_server(port=0)
+
+            if credentials:
+                logging.info(f"Saving new credentials to: {token_path}")
+                with token_path.open('w') as token_file:
+                    token_file.write(credentials.to_json())
+            else:
+                logging.error("Failed to obtain credentials.")
+                return None
+
+        logging.info("Building YouTube service...")
+        youtube = build(API_SERVICE_NAME, API_VERSION, credentials=credentials)
+        logging.info("YouTube service built successfully.")
+        return youtube
+
+    except FileNotFoundError:
+        logging.critical(f"Client secrets file not found at {CLIENT_SECRETS_FILE}")
+        return None
+    except Exception as e:
+        logging.critical(f"An unexpected error occurred during authentication: {e}", exc_info=True)
+        if token_path.exists():
+             try:
+                 token_path.unlink(missing_ok=True)
+                 logging.info(f"Removed potentially corrupt token file: {token_path}")
+             except OSError as unlink_err:
+                 logging.error(f"Error removing token file {token_path} after error: {unlink_err}")
+        return None
+
+def get_or_create_playlist(youtube: build, playlist_name: str) -> Optional[str]:
+    """
+    Finds a playlist by name or creates it if not found. Includes enhanced logging.
+    """
+    logging.info(f"Attempting to find or create playlist: '{playlist_name}'")
+    try:
+        logging.debug(f"Calling playlists.list (mine=True) to find '{playlist_name}'")
+        request = youtube.playlists().list(
+            part="snippet",
+            mine=True,
+            maxResults=50
+        )
+        found_id = None
+        while request:
+            response = request.execute()
+            logging.debug(f"Playlists page received: {len(response.get('items', []))} items.")
+            for item in response.get("items", []):
+                if item["snippet"]["title"] == playlist_name:
+                    found_id = item["id"]
+                    logging.info(f"FOUND existing playlist '{playlist_name}' with ID: {found_id}")
+                    return found_id
+            request = youtube.playlists().list_next(request, response)
+            if request:
+                logging.debug("Fetching next page of playlists...")
+
+        if found_id is None:
+            logging.info(f"Playlist '{playlist_name}' not found. Attempting to create...")
+            playlist_body = {
+                "snippet": {"title": playlist_name, "description": f"Collection of {playlist_name} videos."},
+                "status": {"privacyStatus": "public"}
+            }
+            logging.debug(f"Calling playlists.insert for '{playlist_name}'")
+            insert_request = youtube.playlists().insert(
+                part="snippet,status",
+                body=playlist_body
+            )
+            playlist_response = insert_request.execute()
+            new_playlist_id = playlist_response["id"]
+            logging.info(f"Successfully CREATED playlist '{playlist_name}' with ID: {new_playlist_id}")
+            return new_playlist_id
+        # This return should not be reached if found_id was None and creation succeeded
+        # Kept for logical flow, but the return inside the 'if found_id is None' block handles success
+        return found_id # Returns None if creation failed after not finding
+
+    except HttpError as e:
+        logging.error(f"HTTP error during find/create playlist '{playlist_name}': {e}", exc_info=True)
+        try: logging.error(f"Playlist Find/Create Error details: {e.content.decode('utf-8')}")
+        except Exception: pass
+        return None
+    except Exception as e:
+        logging.error(f"Unexpected error during find/create playlist '{playlist_name}': {e}", exc_info=True)
+        return None
+
+def get_latest_scheduled_upload_time(youtube: build) -> Optional[datetime]:
+    """
+    Fetches the latest 'publishAt' time of videos scheduled for future publication
+    by the authenticated user.
+
+    Returns:
+        A datetime object representing the latest scheduled publish time in UTC,
+        or None if no future-scheduled videos are found or an error occurs.
+    """
+    logging.info("Attempting to find the latest scheduled upload time from YouTube...")
+    try:
+        # 1. Get channel details to find the 'uploads' playlist ID
+        channel_request = youtube.channels().list(
+            part="contentDetails",
+            mine=True
+        )
+        channel_response = channel_request.execute()
+
+        if not channel_response.get("items"):
+            logging.warning("Could not retrieve channel information to find uploads playlist.")
+            return None
+
+        uploads_playlist_id = channel_response["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        logging.debug(f"Found 'uploads' playlist ID: {uploads_playlist_id}")
+
+        # 2. Fetch recent video items from the 'uploads' playlist
+        video_ids_to_check = []
+        next_page_token = None
+        max_videos_to_scan = 100 # Scan up to 100 most recent videos
+        fetched_videos_count = 0
+
+        logging.info(f"Scanning up to {max_videos_to_scan} most recent videos in 'uploads' playlist for scheduling info...")
+        while fetched_videos_count < max_videos_to_scan:
+            playlist_items_request = youtube.playlistItems().list(
+                part="contentDetails", # We only need videoId
+                playlistId=uploads_playlist_id,
+                maxResults=min(50, max_videos_to_scan - fetched_videos_count),
+                pageToken=next_page_token
+            )
+            playlist_items_response = playlist_items_request.execute()
+
+            for item in playlist_items_response.get("items", []):
+                video_ids_to_check.append(item["contentDetails"]["videoId"])
+                fetched_videos_count += 1
+
+            next_page_token = playlist_items_response.get("nextPageToken")
+            if not next_page_token or fetched_videos_count >= max_videos_to_scan:
+                break
+
+        if not video_ids_to_check:
+            logging.info("No videos found in the 'uploads' playlist to check for scheduling.")
+            return None
+
+        logging.debug(f"Collected {len(video_ids_to_check)} video IDs to check status.")
+
+        # 3. Fetch status for these video IDs in batches
+        latest_publish_at_utc = None
+        batch_size = 50 # Max IDs per videos().list request
+
+        for i in range(0, len(video_ids_to_check), batch_size):
+            batch_ids = video_ids_to_check[i:i + batch_size]
+            videos_request = youtube.videos().list(
+                part="status,id", # Need 'status.publishAt', 'status.privacyStatus', and 'id' for logging
+                id=",".join(batch_ids)
+            )
+            videos_response = videos_request.execute()
+
+            for video in videos_response.get("items", []):
+                video_status = video.get("status", {})
+                publish_at_str = video_status.get("publishAt")
+                privacy_status = video_status.get("privacyStatus")
+
+                if privacy_status == 'private' and publish_at_str:
+                    try:
+                        # Parse the ISO 8601 string with timezone info
+                        publish_at_dt = datetime.fromisoformat(publish_at_str).astimezone(timezone.utc)
+                        if publish_at_dt > datetime.now(timezone.utc): # Scheduled for the future
+                            logging.debug(f"Found future-scheduled video {video['id']} at {publish_at_dt.isoformat()}")
+                            if latest_publish_at_utc is None or publish_at_dt > latest_publish_at_utc:
+                                latest_publish_at_utc = publish_at_dt
+                    except ValueError as ve:
+                        logging.warning(f"Could not parse publishAt date '{publish_at_str}' for video {video.get('id', 'UNKNOWN')}: {ve}")
+
+        if latest_publish_at_utc:
+            logging.info(f"Latest future-scheduled upload time found: {latest_publish_at_utc.isoformat()}")
+        else:
+            logging.info("No future-scheduled videos found among the scanned recent uploads.")
+        return latest_publish_at_utc
+    except HttpError as e:
+        logging.error(f"YouTube API HttpError while fetching latest scheduled time: {e.resp.status} - {e.content.decode('utf-8', errors='ignore')}", exc_info=False)
+        return None
+    except Exception as e:
+        logging.error(f"Unexpected error fetching latest scheduled time: {e}", exc_info=True)
+        return None
+
+def find_eligible_folders(source_dir: Path, sended_folder_name: str) -> List[Path]:
+    """
+    Scans the specific language source directory for eligible subfolders
+    that are not the 'Sended' folder and contain video files.
+    """
+    eligible_folders = []
+    if not source_dir.is_dir():
+        logging.error(f"Source directory not found or is not a directory: {source_dir}")
+        return []
+
+    logging.info(f"Scanning for non-empty video folders in '{source_dir}'.")
+
+    for item in source_dir.iterdir():
+        # Check if it's a directory and not the 'Sended' folder
+        if item.is_dir() and item.name.lower() != sended_folder_name.lower():
+            has_videos = False
+            try:
+                for extension in ALLOWED_VIDEO_EXTENSIONS:
+                    if any(item.glob(f'*{extension}')):
+                        has_videos = True
+                        break
+            except PermissionError:
+                 logging.warning(f"Permission denied while scanning folder: {item}")
+                 continue
+            except Exception as e:
+                 logging.error(f"Error scanning folder {item}: {e}", exc_info=True)
+                 continue
+
+            if has_videos:
+                logging.debug(f"Found eligible folder: {item.name}")
+                eligible_folders.append(item)
+            else:
+                logging.debug(f"Skipping empty or non-video folder: {item.name}")
+
+    if not eligible_folders:
+        logging.warning(f"No folders containing videos found in {source_dir}")
+
+    return eligible_folders
+
+def select_random_video_from_folders(eligible_folders: List[Path]) -> Optional[Tuple[Path, str]]:
+    """Selects a random folder and then a random video from it."""
+    if not eligible_folders:
+        logging.error("Cannot select video: No eligible folders provided.")
+        return None
+
+    try:
+        chosen_folder = random.choice(eligible_folders)
+        logging.info(f"Randomly selected folder: {chosen_folder.name}")
+
+        video_files = []
+        for extension in ALLOWED_VIDEO_EXTENSIONS:
+            video_files.extend(list(chosen_folder.glob(f'*{extension}')))
+
+        if not video_files:
+            # This should ideally not happen if find_eligible_folders worked correctly,
+            # but handle defensively.
+            logging.error(f"No video files found in the selected folder: {chosen_folder}, "
+                          f"though it was marked as eligible. Check folder contents/permissions.")
+            # Remove the folder from the list for this run to avoid re-selecting it
+            try:
+                eligible_folders.remove(chosen_folder)
+                logging.info(f"Removed folder '{chosen_folder.name}' from eligible list for this run.")
+            except ValueError:
+                pass # Should not happen if it came from the list
+            return None # Indicate failure for this attempt
+
+        chosen_video = random.choice(video_files)
+        logging.info(f"Randomly selected video file: {chosen_video.name}")
+
+        return chosen_video, chosen_folder.name
+
+    except IndexError:
+         logging.error("IndexError during random selection (possibly folder became empty just now?).")
+         # Attempt to remove the folder if possible
+         if 'chosen_folder' in locals():
+             try:
+                 eligible_folders.remove(chosen_folder)
+                 logging.info(f"Removed folder '{chosen_folder.name}' from eligible list for this run due to IndexError.")
+             except ValueError:
+                 pass
+         return None
+    except Exception as e:
+        logging.error(f"An error occurred during video selection: {e}", exc_info=True)
+        return None
+
+def find_subtitle_for_video(video_path: Path) -> Optional[Path]:
+    """
+    Looks for a subtitle file (.srt) in the same directory that CONTAINS
+    the video's base name. Returns the first match found.
+    """
+    video_base_name = video_path.stem
+    folder = video_path.parent
+    logging.debug(f"Searching for subtitle in '{folder}' containing base name '{video_base_name}'")
+
+    try:
+        # Iterate through all .srt files in the folder
+        for srt_file in folder.glob(f'*{ALLOWED_SUBTITLE_EXTENSION}'):
+            # Check if the video's base name is part of the srt file's name (excluding extension)
+            if video_base_name in srt_file.stem:
+                logging.info(f"Found matching subtitle file (contains base name): {srt_file.name}")
+                return srt_file # Return the first match
+
+    except Exception as e:
+        logging.error(f"Error while searching for subtitle files in {folder}: {e}", exc_info=True)
+        return None
+
+    logging.debug(f"No subtitle file found containing base name '{video_base_name}' for video: {video_path.name}")
+    return None
+
+def read_srt_content(srt_path: Path) -> Optional[str]:
+    """
+    Reads the content of an SRT file.
+    """
+    logging.info(f"Attempting to read subtitle content from: {srt_path.name}")
+    try:
+        # Try reading with UTF-8 first, common for SRT
+        with srt_path.open('r', encoding='utf-8') as f:
+            content = f.read()
+        logging.debug(f"Successfully read SRT content (UTF-8). Length: {len(content)}")
+        return content
+    except UnicodeDecodeError:
+        logging.warning(f"UTF-8 decoding failed for {srt_path.name}. Trying 'utf-8-sig'.")
+        try:
+            # Try UTF-8 with BOM
+            with srt_path.open('r', encoding='utf-8-sig') as f:
+                content = f.read()
+            logging.debug(f"Successfully read SRT content (UTF-8-SIG). Length: {len(content)}")
+            return content
+        except Exception as e_sig:
+            logging.error(f"Failed to read SRT file {srt_path.name} with UTF-8-SIG: {e_sig}", exc_info=True)
+            return None
+    except FileNotFoundError:
+        logging.error(f"SRT file not found at {srt_path} during read attempt.")
+        return None
+    except IOError as e_io:
+        logging.error(f"IOError reading SRT file {srt_path.name}: {e_io}", exc_info=True)
+        return None
+    except Exception as e:
+        logging.error(f"Unexpected error reading SRT file {srt_path.name}: {e}", exc_info=True)
+        return None
+
+def parse_srt_to_text(srt_content: str) -> str:
+    """
+    Parses raw SRT content and extracts only the subtitle text lines.
+    """
+    logging.debug("Parsing SRT content to extract text for description.")
+    lines = srt_content.strip().splitlines()
+    text_lines = []
+    timestamp_pattern = re.compile(r"^\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}")
+    sequence_pattern = re.compile(r"^\d+$")
+
+    for line in lines:
+        line = line.strip()
+        if not line: continue
+        if sequence_pattern.match(line): continue
+        if timestamp_pattern.match(line): continue
+        text_lines.append(line)
+
+    parsed_text = "\n\n".join(text_lines)
+    logging.debug(f"Parsed SRT text (first 150 chars): {parsed_text[:150]}...")
+    return parsed_text
+
+def format_metadata(video_path: Path, folder_name: str, lang_config: Dict[str, Any], subtitle_content: Optional[str] = None, srt_path: Optional[Path] = None) -> Tuple[str, str, List[str]]:
+    """
+    Formats title, description, and tags using language-specific templates.
+    Extracts Psalm/Verse numbers from folder name if possible.
+    """
+    logging.info(f"Formatting metadata for video '{video_path.name}' from folder '{folder_name}'.")
+    filename = video_path.name
+    filename_no_ext = video_path.stem
+    foldername_tag = re.sub(r'\W+', '_', folder_name).lower()
+
+    psalm_num = None
+    verse_num = None
+    psalm_verse_text = ""
+    psalm_label = lang_config.get("psalm_label", "Psalm")
+    verse_label = lang_config.get("verse_label", "Verse")
+    try:
+        # Attempt to parse folder name like "119_105"
+        parts = folder_name.split('_')
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            psalm_num = parts[0]
+            verse_num = parts[1]
+            psalm_verse_text = f"{psalm_label} {psalm_num}, {verse_label} {verse_num}"
+            logging.info(f"Extracted reference from folder '{folder_name}': {psalm_verse_text}")
+        else:
+            if '_' in folder_name and any(c.isdigit() for c in folder_name):
+                 logging.debug(f"Folder name '{folder_name}' does not match 'Psalm_Verse' pattern for reference extraction.")
+            else:
+                 logging.debug(f"Folder name '{folder_name}' not in 'Psalm_Verse' format, skipping reference extraction.")
+    except Exception as e:
+        logging.warning(f"Error parsing folder name '{folder_name}' for Psalm/Verse: {e}")
+
+    srt_name_part = ""
+    if srt_path and srt_path.is_file():
+        try:
+            stem = srt_path.stem
+            # Look for HH_MM_SS pattern at the end of the stem
+            match = re.search(r'(\d{2})_(\d{2})_(\d{2})$', stem)
+            if match:
+                srt_name_part = "".join(match.groups())
+                logging.debug(f"Calculated srt_name_part (HHMMSS): '{srt_name_part}' from '{srt_path.name}'")
+            else:
+                logging.warning(f"Could not find HH_MM_SS pattern at the end of SRT file name: '{srt_path.name}'. Using empty string for srt_name_part.")
+        except Exception as e:
+            logging.warning(f"Error processing SRT file name '{srt_path.name}' for HHMMSS extraction: {e}")
+    else:
+        logging.debug("No valid srt_path provided for title formatting.")
+
+    subtitle_text_for_desc = SUBTITLE_DESCRIPTION_PLACEHOLDER
+    if APPEND_SUBTITLES_TO_DESCRIPTION and subtitle_content:
+        parsed_subtitle_text = parse_srt_to_text(subtitle_content)
+        if parsed_subtitle_text:
+            subtitle_text_for_desc = parsed_subtitle_text
+            logging.debug("Using parsed subtitle text for description.")
+        else:
+            logging.warning("Parsing SRT content yielded empty result. Using placeholder for description.")
+    elif APPEND_SUBTITLES_TO_DESCRIPTION:
+        logging.debug("Subtitle appending enabled, but no content provided/read. Using placeholder for description.")
+    else:
+         logging.debug("Subtitle appending disabled. Using placeholder for description.")
+
+    replacements = {
+        "filename": filename, "filename_no_ext": filename_no_ext,
+        "foldername": folder_name, "foldername_tag": foldername_tag,
+        "psalm_verse_info": psalm_verse_text, "subtitle_text": subtitle_text_for_desc,
+        "psalm_label": psalm_label, "psalm_num": psalm_num if psalm_num is not None else "",
+        "verse_label": verse_label, "verse_num": verse_num if verse_num is not None else "",
+        "srt_name_part": srt_name_part
+    }
+
+    title_template = lang_config.get("title_template", "{filename_no_ext}")
+    description_template = lang_config.get("description_template", "{subtitle_text}")
+    base_tags = lang_config.get("tags", [])
+
+    try:
+        title = title_template.format(**replacements)
+        # Ensure title doesn't exceed YouTube limit (100 characters)
+        if len(title) > 100:
+            logging.warning(f"Formatted title exceeds 100 characters, truncating: {title}")
+            title = title[:100]
+            logging.warning(f"Truncated title: {title}")
+
+    except KeyError as e:
+        logging.warning(f"Placeholder {e} in title_template not found. Using default filename_no_ext.")
+        title = filename_no_ext
+    except Exception as e:
+        logging.error(f"Unexpected error formatting title: {e}", exc_info=True)
+        title = filename_no_ext # Fallback
+
+    try:
+        description = description_template.format(**replacements)
+        # Ensure description doesn't exceed YouTube limit (5000 bytes, roughly 4800 chars for UTF-8)
+        max_desc_bytes = 5000
+        description_bytes = description.encode('utf-8')
+        if len(description_bytes) > max_desc_bytes:
+             logging.warning(f"Formatted description exceeds {max_desc_bytes} bytes, truncating.")
+             # Decode back, ignoring errors from truncation mid-character
+             description = description_bytes[:max_desc_bytes].decode('utf-8', 'ignore')
+             description += "\n[... Description truncated ...]"
+             logging.warning(f"Truncated description (start): {description[:150]}...")
+
+    except KeyError as e:
+        logging.warning(f"Placeholder {e} in description_template not found. Using default subtitle text.")
+        description = subtitle_text_for_desc
+    except Exception as e:
+         logging.error(f"Unexpected error formatting description: {e}", exc_info=True)
+         description = SUBTITLE_DESCRIPTION_PLACEHOLDER # Fallback
+
+    tags_list = list(base_tags)
+    # Add folder name as a tag if it's not just numbers
+    if not folder_name.replace('_', '').isdigit():
+         tags_list.append(foldername_tag)
+    # Add psalm/verse tags if extracted
+    if psalm_num: tags_list.append(f"{psalm_label.lower().replace(' ','')}{psalm_num}")
+    if verse_num: tags_list.append(f"{verse_label.lower().replace(' ','')}{verse_num}")
+
+    # Ensure tags are unique and not empty
+    tags_list = list(set(filter(None, tags_list)))
+    # Ensure tags don't exceed YouTube limits (max 500 characters total, max 30 tags)
+    total_tags_length = sum(len(tag) for tag in tags_list) + len(tags_list) - 1 # Sum of lengths + commas
+    if len(tags_list) > 30 or total_tags_length > 500:
+        logging.warning(f"Tags exceed YouTube limits (count: {len(tags_list)}, total length: {total_tags_length}). Truncating/filtering.")
+        # Simple truncation strategy: keep first 30 tags, then trim total length
+        tags_list = tags_list[:30]
+        current_length = sum(len(tag) for tag in tags_list) + len(tags_list) - 1
+        while current_length > 500 and tags_list:
+            tags_list.pop() # Remove last tag
+            current_length = sum(len(tag) for tag in tags_list) + len(tags_list) - 1
+        logging.warning(f"Adjusted Tags (count: {len(tags_list)}, total length: {current_length}): {tags_list}")
+
+
+    logging.debug(f"Formatted Title: {title}")
+    logging.debug(f"Formatted Description (start): {description[:150]}...")
+    logging.debug(f"Formatted Tags: {tags_list}")
+
+    return title, description, tags_list
+
+def upload_video(youtube: build, video_path: Path, title: str, description: str, tags: List[str], category_id: str, privacy_status: str, lang_config: Dict[str, Any], schedule_iso: Optional[str] = None) -> Optional[str]:
+    """
+    Uploads the video file to YouTube with specified settings.
+    Includes optional scheduling based on the provided schedule_iso string.
+
+    Args:
+        youtube: Authenticated YouTube service object.
+        video_path: Path to the video file.
+        title: Video title.
+        description: Video description.
+        tags: List of video tags.
+        category_id: YouTube category ID.
+        privacy_status: Base privacy status ('private', 'public', 'unlisted').
+        lang_config: Language-specific configuration dictionary.
+        schedule_iso: Optional ISO 8601 datetime string for scheduling.
+                      If provided and ENABLE_SCHEDULING is True, the video
+                      will be scheduled. Otherwise, uses privacy_status.
+
+    Returns:
+        The YouTube video ID if successful, otherwise None.
+    """
+    try:
+        logging.info(f"Starting video upload process for: {video_path.name}")
+        if not video_path.is_file():
+             logging.error(f"Video file not found: {video_path}")
+             return None
+
+        lang_code_iso = lang_config.get('lang_code_iso', 'en')
+        location_desc = lang_config.get('location_description')
+        location_lat = lang_config.get('location_lat')
+        location_lon = lang_config.get('location_lon')
+        # Use date.today() for consistency with offset calculation base
+        today_date_iso = date.today().strftime('%Y-%m-%d')
+
+        logging.info(f"Setting video language: {lang_code_iso}")
+        logging.info(f"Setting audience: Made for Kids = False")
+        logging.info(f"Setting caption certification: None")
+        log_location_info = f"location: {location_desc}" if location_desc else "no location description"
+        if location_lat is not None and location_lon is not None:
+            log_location_info += f" (lat: {location_lat}, lon: {location_lon})"
+        logging.info(f"Setting recording date: {today_date_iso}, {log_location_info}")
+        logging.info(f"Setting altered content: No")
+        logging.info(f"Setting shorts remixing: Not allowed")
+
+        recording_details = {'recordingDate': today_date_iso}
+        if location_desc:
+            recording_details['locationDescription'] = location_desc
+        if location_lat is not None and location_lon is not None:
+             recording_details['location'] = {'latitude': location_lat, 'longitude': location_lon}
+
+        body = {
+            'snippet': {
+                'title': title,
+                'description': description,
+                'tags': tags,
+                'categoryId': category_id,
+                'defaultLanguage': lang_code_iso,
+                'defaultAudioLanguage': lang_code_iso,
+                'contentAlteringInfo': {'hasContentBeenAltered': False}
+            },
+            'status': {
+                'selfDeclaredMadeForKids': False,
+                'captionCertification': 'none',
+                'allowShortsRemixing': False
+                # privacyStatus and publishAt will be set below
+            },
+            'recordingDetails': recording_details
+        }
+
+        is_scheduled = False
+        effective_privacy_status = privacy_status # Base status
+
+        # --- Scheduling Logic ---
+        if ENABLE_SCHEDULING and schedule_iso: # Check global flag AND if a date was passed
+            iso_pattern = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$"
+            if re.match(iso_pattern, schedule_iso):
+                logging.info(f"Scheduling video to be published at: {schedule_iso}")
+                body['status']['privacyStatus'] = 'private' # Scheduled videos MUST be private initially
+                body['status']['publishAt'] = schedule_iso
+                is_scheduled = True
+                effective_privacy_status = 'private (scheduled)' # For logging
+            else:
+                # Invalid date passed, use base status
+                logging.warning(f"Invalid schedule_iso format provided: '{schedule_iso}'. Uploading with base privacy status: {privacy_status}")
+                body['status']['privacyStatus'] = privacy_status
+        else:
+            # No scheduling (either flag is off or no specific date provided)
+            body['status']['privacyStatus'] = privacy_status
+            log_msg = f"Uploading with privacy status: {privacy_status}"
+            if ENABLE_SCHEDULING and not schedule_iso:
+                # This might happen if NUM_DAYS_TO_SCHEDULE=0 or date calculation error
+                 log_msg += " (Scheduling enabled but no specific date provided for this upload)"
+            elif not ENABLE_SCHEDULING:
+                 log_msg += " (Scheduling is disabled)"
+            logging.info(log_msg)
+        # --- End Scheduling Logic ---
+
+
+        media = MediaFileUpload(str(video_path), chunksize=-1, resumable=True)
+
+        parts_to_include = list(body.keys())
+        logging.info(f"Calling YouTube API videos.insert with parts: {parts_to_include}")
+
+        request = youtube.videos().insert(
+            part=",".join(parts_to_include),
+            body=body,
+            media_body=media
+        )
+
+        response = None
+        retry_count = 0
+        max_retries = 5
+        while response is None:
+            try:
+                status, response = request.next_chunk()
+                if status:
+                    logging.info(f"Upload progress: {int(status.progress() * 100)}%")
+                if response:
+                    upload_message = f"Video upload successful! Video ID: {response['id']}"
+                    if is_scheduled: # Use the flag defined above
+                        upload_message += f" - Scheduled for {schedule_iso}" # Use the date that was effectively used
+                    logging.info(upload_message)
+                    return response['id']
+            except HttpError as e:
+                if e.resp.status == 400 and 'uploadLimitExceeded' in str(e.content):
+                     logging.error(f"Upload failed: YouTube daily upload limit exceeded. Reason: {e.content.decode('utf-8', errors='ignore')}")
+                     return None # Limit reached, no point in trying more today
+                elif e.resp.status in [500, 502, 503, 504] and retry_count < max_retries:
+                    logging.warning(f"HTTP Error {e.resp.status}, retrying ({retry_count+1}/{max_retries})...")
+                    retry_count += 1
+                    # Exponential backoff with jitter
+                    time.sleep((2 ** retry_count) + random.random())
+                else:
+                    logging.error(f"Non-retryable HTTP error during upload: {e}", exc_info=False)
+                    try:
+                        error_details = e.content.decode('utf-8', errors='ignore')
+                        logging.error(f"Error details: {error_details}")
+                    except Exception:
+                        logging.error("Could not decode error details.")
+                    return None # Non-recoverable error
+            except Exception as e:
+                 # Catch other exceptions during the chunk (e.g., connection lost)
+                 logging.error(f"Unexpected error during upload chunk: {e}", exc_info=True)
+                 # Retrying might be an option here too, but for simplicity, we fail
+                 return None
+
+    except HttpError as e:
+        # Catch errors in the initial insert() call
+        if e.resp.status == 400 and 'uploadLimitExceeded' in str(e.content):
+             logging.error(f"Upload failed: YouTube daily upload limit exceeded during initiation. Reason: {e.content.decode('utf-8', errors='ignore')}")
+        else:
+            logging.error(f"HTTP error during upload initiation: {e}", exc_info=False)
+            try:
+                error_details = e.content.decode('utf-8', errors='ignore')
+                logging.error(f"Error details: {error_details}")
+            except Exception:
+                logging.error("Could not decode error details.")
+        return None
+    except Exception as e:
+        # Catch other unexpected errors during upload setup
+        logging.error(f"Unexpected error during upload setup: {e}", exc_info=True)
+        return None
+
+    # If reached here, something went wrong and didn't return ID or None explicitly before
+    logging.error("Upload function finished unexpectedly without returning a video ID.")
+    return None
+
+def find_thumbnail_for_video(video_path: Path) -> Optional[Path]:
+    """Looks for a thumbnail file matching the video's base name."""
+    base_name = video_path.stem
+    folder = video_path.parent
+    logging.debug(f"Searching for thumbnail in '{folder}' matching base name '{base_name}'")
+    for ext in ALLOWED_THUMBNAIL_EXTENSIONS:
+        thumb_path = folder / f"{base_name}{ext}"
+        if thumb_path.is_file():
+            logging.info(f"Found matching thumbnail: {thumb_path.name}")
+            return thumb_path
+    logging.debug(f"No custom thumbnail found matching video: {video_path.name}")
+    return None
+
+def set_thumbnail(youtube: build, video_id: str, thumbnail_path: Path) -> bool:
+    """Uploads and sets a custom thumbnail for the video."""
+    logging.info(f"Attempting to set custom thumbnail '{thumbnail_path.name}' for video ID: {video_id}")
+    try:
+        if not thumbnail_path.is_file():
+            logging.error(f"Thumbnail file not found at: {thumbnail_path}")
+            return False
+
+        mimetype = f'image/{thumbnail_path.suffix.lower().strip(".")}'
+        if mimetype == 'image/jpg': mimetype = 'image/jpeg' # Ensure correct mimetype for .jpg
+
+        media = MediaFileUpload(str(thumbnail_path), mimetype=mimetype, resumable=False)
+
+        request = youtube.thumbnails().set(
+            videoId=video_id,
+            media_body=media
+        )
+        response = request.execute()
+        logging.info(f"Successfully set custom thumbnail.")
+        return True
+
+    except HttpError as e:
+        logging.error(f"HTTP error setting thumbnail: {e}", exc_info=True)
+        try:
+            details = e.content.decode('utf-8', errors='ignore')
+            logging.error(f"Error details: {details}")
+            if "tooLarge" in details:
+                 logging.error("Thumbnail failed: File size might be over the 2MB limit.")
+        except Exception: pass
+        return False
+    except Exception as e:
+        logging.error(f"Unexpected error setting thumbnail: {e}", exc_info=True)
+        return False
+
+def upload_subtitle(youtube: build, video_id: str, srt_path: Path, language_code: str, track_name: str) -> bool:
+    """
+    Uploads an SRT subtitle file to a video using the captions.insert method.
+    """
+    logging.info(f"Attempting to upload subtitle '{srt_path.name}' for video ID: {video_id}")
+    try:
+        if not srt_path.is_file():
+            logging.error(f"Subtitle file not found at: {srt_path}")
+            return False
+
+        body = {
+            'snippet': {
+                'videoId': video_id,
+                'language': language_code,
+                'name': track_name,
+                'isDraft': False # Set to False to make it active immediately upon processing
+            }
+        }
+        media = MediaFileUpload(str(srt_path), mimetype='application/octet-stream', resumable=True)
+
+        logging.debug(f"Calling captions.insert for video {video_id}, lang {language_code}, name '{track_name}'")
+        request = youtube.captions().insert(
+            part='snippet',
+            body=body,
+            media_body=media,
+            sync=False # Use sync=False for resumable upload
+        )
+
+        response = None
+        retry_count = 0
+        max_retries = 3
+        while response is None:
+            try:
+                status, response = request.next_chunk()
+                if status:
+                    logging.info(f"Subtitle upload progress: {int(status.progress() * 100)}%")
+                if response:
+                    caption_id = response.get('id', 'UNKNOWN')
+                    logging.info(f"Successfully uploaded subtitle. Caption ID: {caption_id}")
+                    return True
+            except HttpError as e:
+                if e.resp.status in [500, 502, 503, 504] and retry_count < max_retries:
+                    logging.warning(f"HTTP Error {e.resp.status} during subtitle upload, retrying ({retry_count+1}/{max_retries})...")
+                    retry_count += 1
+                    time.sleep((2 ** retry_count) + random.random())
+                else:
+                    logging.error(f"HTTP error during subtitle upload: {e}", exc_info=True)
+                    try: logging.error(f"Subtitle Upload Error details: {e.content.decode('utf-8', errors='ignore')}")
+                    except Exception: pass
+                    return False
+            except Exception as e:
+                 logging.error(f"Unexpected error during subtitle upload chunk: {e}", exc_info=True)
+                 return False
+
+    except HttpError as e:
+        logging.error(f"HTTP error initiating subtitle upload: {e}", exc_info=True)
+        try: logging.error(f"Subtitle Initiation Error details: {e.content.decode('utf-8', errors='ignore')}")
+        except Exception: pass
+        return False
+    except Exception as e:
+        logging.error(f"Unexpected error during subtitle upload setup: {e}", exc_info=True)
+        return False
+
+    return False # Should not be reached if successful
+
+def add_video_to_playlist(youtube: build, video_id: str, playlist_id: str) -> bool:
+    """Adds a video to a specified playlist. Includes enhanced logging."""
+    logging.info(f"Attempting to add video ID '{video_id}' to playlist ID '{playlist_id}'")
+    if not video_id:
+        logging.error("Cannot add to playlist: video_id is missing.")
+        return False
+    if not playlist_id:
+        logging.error(f"Cannot add video '{video_id}' to playlist: playlist_id is missing.")
+        return False
+
+    try:
+        body = {
+            "snippet": {
+                "playlistId": playlist_id,
+                "resourceId": {"kind": "youtube#video", "videoId": video_id}
+            }
+        }
+        logging.debug(f"Calling playlistItems.insert with videoId={video_id}, playlistId={playlist_id}")
+        request = youtube.playlistItems().insert(
+            part="snippet",
+            body=body
+        )
+        response = request.execute()
+        item_id = response.get('id', 'UNKNOWN')
+        logging.info(f"Successfully added video '{video_id}' to playlist '{playlist_id}'. Item ID: {item_id}")
+        return True
+    except HttpError as e:
+        logging.error(f"FAILED to add video '{video_id}' to playlist '{playlist_id}': {e}", exc_info=True)
+        try:
+            details = e.content.decode('utf-8', errors='ignore')
+            logging.error(f"Playlist Add Error details: {details}")
+            if "videoNotFound" in details: logging.error("Reason: Video ID not found (may need more processing time?).")
+            elif "playlistNotFound" in details: logging.error("Reason: Playlist ID not found.")
+            elif "forbidden" in details or "insufficientPermissions" in details: logging.error("Reason: Permission denied. Check API key/OAuth scopes.")
+            elif "playlistContainsMaximumNumberOfVideos" in details: logging.error("Reason: Playlist is full (max 5000 items).")
+            elif "Required" in details: logging.error("Reason: API reported a required field might be missing.")
+        except Exception as decode_err:
+             logging.error(f"Could not decode error details: {decode_err}")
+        return False
+    except Exception as e:
+        logging.error(f"Unexpected error adding video to playlist: {e}", exc_info=True)
+        return False
+
+def move_video_and_associated_files(video_path: Path, thumbnail_path: Optional[Path], subtitle_path: Optional[Path], sended_base_dir: Path, origin_folder_name: str) -> bool:
+    """
+    Moves video, thumbnail, and subtitle files to the language-specific 'Sended' directory.
+    """
+    video_move_success = False
+    try:
+        target_folder = sended_base_dir / origin_folder_name
+        target_video_path = target_folder / video_path.name
+
+        logging.info(f"Attempting to move video '{video_path.name}' to '{target_video_path}'")
+        target_folder.mkdir(parents=True, exist_ok=True) # Create destination folder if it doesn't exist
+
+        # Move Video
+        if video_path.is_file():
+            shutil.move(str(video_path), str(target_video_path))
+            logging.info(f"Successfully moved video '{video_path.name}'")
+            video_move_success = True # Mark main success here
+        else:
+            logging.error(f"Video file not found at source '{video_path}' during move attempt.")
+            return False # Cannot proceed if video itself is missing
+
+        # Move Thumbnail (if exists)
+        if thumbnail_path and thumbnail_path.is_file():
+            target_thumb_path = target_folder / thumbnail_path.name
+            logging.info(f"Attempting to move thumbnail '{thumbnail_path.name}' to '{target_thumb_path}'")
+            try:
+                shutil.move(str(thumbnail_path), str(target_thumb_path))
+                logging.info(f"Successfully moved thumbnail '{thumbnail_path.name}'")
+            except Exception as thumb_e:
+                logging.error(f"FAILED to move thumbnail '{thumbnail_path.name}': {thumb_e}", exc_info=True)
+                logging.error(f"Please move thumbnail '{thumbnail_path}' manually to '{target_folder}'.")
+
+        # Move Subtitle (if exists)
+        if subtitle_path and subtitle_path.is_file():
+            target_subtitle_path = target_folder / subtitle_path.name
+            logging.info(f"Attempting to move subtitle '{subtitle_path.name}' to '{target_subtitle_path}'")
+            try:
+                shutil.move(str(subtitle_path), str(target_subtitle_path))
+                logging.info(f"Successfully moved subtitle '{subtitle_path.name}'")
+            except Exception as sub_e:
+                logging.error(f"FAILED to move subtitle '{subtitle_path.name}': {sub_e}", exc_info=True)
+                logging.error(f"Please move subtitle '{subtitle_path}' manually to '{target_folder}'.")
+
+        return video_move_success # Returns True if the video was moved
+
+    except FileNotFoundError:
+        # This can happen if another process moves the file between selection and moving
+        logging.error(f"Error moving video: Source file not found at {video_path}. It might have been moved already.")
+        return False # Indicate that *this* operation failed.
+    except PermissionError:
+        logging.error(f"Error moving video: Permission denied for source '{video_path}' or target '{target_folder}'. Check file/folder permissions.")
+        return False
+    except OSError as e:
+        # General OS errors (disk full, etc.)
+        logging.error(f"OS error moving video file '{video_path.name}': {e}", exc_info=True)
+        return False
+    except Exception as e:
+        # Catch any other unexpected exception
+        logging.error(f"Unexpected error during file move operation for video '{video_path.name}': {e}", exc_info=True)
+        return False
+
+# --- Core Upload Logic per Language/Day ---
+
+def process_language_for_day(
+    youtube_service: build,
+    db_conn: sqlite3.Connection,
+    lang_code: str,
+    lang_config: Dict[str, Any],
+    schedule_iso: Optional[str],
+    day_log_prefix: str
+) -> Optional[Tuple[str, str]]:
+    """
+    Processes one upload for a specific language on a given day.
+    Selects an unsent video, uploads it, performs post-upload steps,
+    moves files, and updates the database.
+
+    Returns (folder_name, send_date_str) if an upload was successfully completed
+    for this language/day, otherwise None.
+    """
+    logging.info(f"{day_log_prefix}--- Processing Language: {lang_code} ---")
+
+    source_dir = lang_config["source_path"]
+    sended_dir = lang_config["sended_path"]
+    sended_folder_name = sended_dir.name
+
+    # 1. Find eligible folders on disk (V9 logic - based only on folder content)
+    # This function now correctly ignores DB status for selection
+    eligible_folders = find_eligible_folders(source_dir, sended_folder_name)
+
+    if not eligible_folders:
+        logging.warning(f"{day_log_prefix}No eligible video folders found in '{source_dir}' for [{lang_code}]. Skipping language for this day.")
+        return None # No video to process for this language/day
+
+    # 2. Select a random video from the eligible folders
+    # Pass a copy of the list because select_random_video might modify it if it finds issues
+    selection = select_random_video_from_folders(list(eligible_folders))
+    if not selection:
+        logging.error(f"{day_log_prefix}Failed to select a video for language {lang_code} from available folders. Skipping language for this day.")
+        return None # Failed to select a video
+
+    video_to_upload, origin_folder = selection
+    logging.info(f"{day_log_prefix}Selected video '{video_to_upload.name}' from folder '{origin_folder}' [{lang_code}]")
+
+    # 3. Find associated files (Thumbnail and Subtitle)
+    thumbnail_to_upload = None
+    if ENABLE_CUSTOM_THUMBNAIL:
+        thumbnail_to_upload = find_thumbnail_for_video(video_to_upload)
+        if thumbnail_to_upload:
+             logging.info(f"{day_log_prefix}Found thumbnail: {thumbnail_to_upload.name}")
+        else:
+             logging.info(f"{day_log_prefix}No matching thumbnail found.")
+
+    subtitle_to_upload = None
+    subtitle_content = None # Raw subtitle content for parsing
+    if ENABLE_SUBTITLE_UPLOAD or APPEND_SUBTITLES_TO_DESCRIPTION:
+        subtitle_to_upload = find_subtitle_for_video(video_to_upload)
+        if subtitle_to_upload:
+            logging.info(f"{day_log_prefix}Found subtitle file: {subtitle_to_upload.name}")
+            subtitle_content = read_srt_content(subtitle_to_upload)
+            if subtitle_content is None:
+                 logging.warning(f"{day_log_prefix}Found subtitle file '{subtitle_to_upload.name}' but failed to read its content. Will not append to description or upload.")
+                 subtitle_to_upload = None # Prevent upload attempt if read failed
+        else:
+            logging.info(f"{day_log_prefix}No matching subtitle file found for video {video_to_upload.name}")
+
+    # 4. Format Metadata
+    logging.info(f"{day_log_prefix}Formatting metadata...")
+    title, description, tags = format_metadata(
+        video_path=video_to_upload,
+        folder_name=origin_folder,
+        lang_config=lang_config,
+        subtitle_content=subtitle_content,
+        srt_path=subtitle_to_upload
+    )
+
+    # 5. Upload Video
+    logging.info(f"{day_log_prefix}Initiating video upload...")
+    category_id = lang_config.get("category_id", "24")
+    uploaded_video_id = upload_video(
+        youtube=youtube_service,
+        video_path=video_to_upload,
+        title=title,
+        description=description,
+        tags=tags,
+        category_id=category_id,
+        privacy_status=VIDEO_PRIVACY_STATUS, # Base status
+        lang_config=lang_config,
+        schedule_iso=schedule_iso # Pass the calculated date for scheduling
+    )
+
+    # 6. Post-Upload Steps
+    if uploaded_video_id:
+        logging.info(f"{day_log_prefix}Successfully uploaded video [{lang_code}]. Video ID: {uploaded_video_id}")
+        logging.info(f"{day_log_prefix}Watch URL [{lang_code}]: https://www.youtube.com/watch?v={uploaded_video_id}")
+
+        # Small pause before post-upload operations (give YouTube time to process)
+        time.sleep(5)
+
+        # 6.1 Set Custom Thumbnail
+        if ENABLE_CUSTOM_THUMBNAIL and thumbnail_to_upload:
+            logging.info(f"{day_log_prefix}Attempting to set thumbnail...")
+            thumb_success = set_thumbnail(youtube_service, uploaded_video_id, thumbnail_to_upload)
+            if not thumb_success:
+                 logging.warning(f"{day_log_prefix}Failed to set custom thumbnail for video {uploaded_video_id} [{lang_code}].")
+        elif ENABLE_CUSTOM_THUMBNAIL:
+             logging.debug(f"{day_log_prefix}Thumbnail upload enabled, but no thumbnail file was found.")
+
+        # 6.2 Upload Subtitle
+        if ENABLE_SUBTITLE_UPLOAD and subtitle_to_upload and subtitle_content is not None:
+            logging.info(f"{day_log_prefix}Attempting to upload subtitle...")
+            # Additional pause before subtitle upload might be helpful
+            time.sleep(5)
+            sub_lang_code = lang_config.get('lang_code_iso', 'en')
+            sub_track_name = lang_config.get('subtitle_track_name', 'Subtitles')
+            sub_success = upload_subtitle(youtube_service, uploaded_video_id, subtitle_to_upload, sub_lang_code, sub_track_name)
+            if not sub_success:
+                logging.warning(f"{day_log_prefix}Failed to upload subtitle file '{subtitle_to_upload.name}' for video {uploaded_video_id} [{lang_code}].")
+        elif ENABLE_SUBTITLE_UPLOAD:
+             logging.debug(f"{day_log_prefix}Subtitle upload enabled, but no valid subtitle file found/read for video {uploaded_video_id}.")
+
+        # 6.3 Add to Playlist
+        target_playlist_id = lang_config.get("playlist_id")
+        logging.info(f"{day_log_prefix}Checking playlist assignment for video {uploaded_video_id} [{lang_code}]...")
+        if target_playlist_id:
+            logging.info(f"{day_log_prefix}Target Playlist ID for [{lang_code}] is '{target_playlist_id}'. Waiting before attempting add...")
+            # Increase wait before adding to playlist might help
+            time.sleep(10)
+            playlist_add_success = add_video_to_playlist(youtube_service, uploaded_video_id, target_playlist_id)
+            if playlist_add_success:
+                logging.info(f"{day_log_prefix}Successfully added video {uploaded_video_id} to playlist {target_playlist_id}.")
+            else:
+                logging.warning(f"{day_log_prefix}FAILED to add video {uploaded_video_id} to playlist {target_playlist_id}. Check previous logs.")
+        else:
+            logging.warning(f"{day_log_prefix}No valid Playlist ID found stored for language {lang_code} ('{lang_config['playlist_name']}'). Skipping playlist addition for video {uploaded_video_id}.")
+
+        # 6.4 Move Video and Associated Files
+        logging.info(f"{day_log_prefix}Attempting to move processed files...")
+        move_success = move_video_and_associated_files(
+            video_path=video_to_upload,
+            thumbnail_path=thumbnail_to_upload,
+            subtitle_path=subtitle_to_upload,
+            sended_base_dir=sended_dir,
+            origin_folder_name=origin_folder
+        )
+        if not move_success:
+            # Log critical if move fails after successful upload
+            logging.error(f"{day_log_prefix}CRITICAL: Upload successful (ID: {uploaded_video_id}), but FAILED to move video file "
+                          f"'{video_to_upload.name}' and/or associated files [{lang_code}]. PLEASE MOVE FILES MANUALLY from '{video_to_upload.parent}' to '{sended_dir / origin_folder}'.")
+            # Decide if you want to mark as sent even if move failed.
+            # For now, we mark as sent if upload was successful, assuming manual move is possible.
+            logging.warning(f"{day_log_prefix}Proceeding to mark quiz '{origin_folder}' as sent in DB despite file move failure.")
+        else:
+            logging.info(f"{day_log_prefix}Successfully moved processed files for video '{video_to_upload.name}'.")
+
+        # 6.5 Prepare DB Update Info (Mark as Sent)
+        send_date_str = date.today().strftime('%d/%m/%Y')
+        logging.info(f"{day_log_prefix}--- Finished Processing Language: {lang_code} ---")
+        return (origin_folder, send_date_str) # Indicate successful upload and return info for DB update
+
+    else: # If upload_video_id is None
+        logging.error(f"{day_log_prefix}Upload failed for video: {video_to_upload.name} [{lang_code}]. Files will NOT be moved or marked as sent in DB. Check logs for errors (e.g., quota exceeded).")
+        logging.info(f"{day_log_prefix}--- Finished Processing Language: {lang_code} (Upload Failed) ---")
+        return None # Indicate upload failed for this language/day
+
+# --- Main Execution ---
+def main():
+    """
+    Main function to orchestrate the video upload process.
+    Connects to DB, authenticates, finds unsent videos, and schedules/uploads them
+    for a specified number of days across configured languages.
+    """
+    start_time = time.time()
+    # DEBUG: Added print to check if main starts
+    print("DEBUG: Entering main function.")
+    logging.info(f"--- Starting Multi-Language YouTube Upload Script (V10 - DB Tracking & Dynamic Scheduling) ---")
+    logging.info(f"Scheduling Enabled: {ENABLE_SCHEDULING}")
+    if ENABLE_SCHEDULING:
+        logging.info(f"Number of Days to Schedule: {NUM_DAYS_TO_SCHEDULE}")
+        logging.info(f"Start Scheduling After Last Uploaded: {START_SCHEDULING_AFTER_LAST_UPLOADED}")
+        logging.info(f"Base Schedule Time/Offset Source: {SCHEDULE_BASE_DATETIME_ISO}")
+
+    # 1. Connect to Database and Initialize
+    db_conn = connect_db(DB_PATH)
+    if not db_conn:
+        logging.critical("Database connection failed. Exiting.")
+        sys.exit(1)
+
+    initialize_db(db_conn)
+
+    # 2. Authenticate with YouTube
+    youtube_service = get_authenticated_service()
+    if not youtube_service:
+        logging.critical("YouTube authentication failed. Exiting.")
+        db_conn.close()
+        sys.exit(1)
+
+    # 3. Pre-fetch/Create Playlists (Done once at the start)
+    logging.info("--- Starting Playlist ID Fetch/Create Phase ---")
+    for lang_code, config in LANGUAGES.items():
+        playlist_name = config["playlist_name"]
+        logging.info(f"Processing playlist for [{lang_code}]: '{playlist_name}'")
+        playlist_id = get_or_create_playlist(youtube_service, playlist_name)
+        if playlist_id:
+            LANGUAGES[lang_code]["playlist_id"] = playlist_id
+            logging.info(f"Successfully obtained/stored Playlist ID for [{lang_code}]: {playlist_id}")
+        else:
+            logging.error(f"FAILED to obtain Playlist ID for [{lang_code}] ('{playlist_name}'). Videos for this language will NOT be added to playlist.")
+    logging.info("--- Finished Playlist ID Fetch/Create Phase ---")
+    logging.debug(f"Current state of LANGUAGES dictionary after playlist fetch: {LANGUAGES}")
+
+    # --- Accessibility Feature Note ---
+    logging.info("Accessibility Note: This script uploads subtitles (.srt files). "
+                 "Uploaded subtitles enhance accessibility through user-enabled captions.")
+    # ---
+
+    # --- Determine start date for scheduling based on existing scheduled videos ---
+    start_date_for_scheduling = date.today() # Default: start scheduling from today
+
+    if ENABLE_SCHEDULING and START_SCHEDULING_AFTER_LAST_UPLOADED:
+        logging.info("Attempting to determine scheduling start date based on last uploaded/scheduled video.")
+        latest_scheduled_dt_utc = get_latest_scheduled_upload_time(youtube_service)
+        if latest_scheduled_dt_utc:
+            # latest_scheduled_dt_utc is already in UTC and timezone-aware
+            latest_scheduled_date = latest_scheduled_dt_utc.date() # Get the date part
+
+            # Start scheduling for the day *after* the latest scheduled date
+            start_date_for_scheduling = latest_scheduled_date + timedelta(days=1)
+            logging.info(f"Last known future-scheduled video is for {latest_scheduled_date.isoformat()}. "
+                         f"New scheduling will aim to start from {start_date_for_scheduling.isoformat()}.")
+        else:
+            logging.info("No existing future-scheduled videos found or unable to determine. "
+                         f"Scheduling will aim to start from today: {start_date_for_scheduling.isoformat()}.")
+    elif ENABLE_SCHEDULING:
+        logging.info(f"Scheduling will aim to start from today: {start_date_for_scheduling.isoformat()} "
+                     f"(START_SCHEDULING_AFTER_LAST_UPLOADED is False or not applicable).")
+    # ---
+
+    # --- Main Loop: Iterate through days ---
+    iterations = NUM_DAYS_TO_SCHEDULE if ENABLE_SCHEDULING and NUM_DAYS_TO_SCHEDULE > 0 else 1
+    logging.info(f"Total upload iterations (days) to perform: {iterations}")
+
+    # Extract base time and timezone offset from the ISO string
+    base_schedule_time_str = "21:00:00" # Safe default
+    base_schedule_offset_str = "+00:00" # UTC default
+    iso_pattern_extract = r"T(\d{2}:\d{2}:\d{2})(.*)" # Capture HH:MM:SS and the rest (timezone)
+    if ENABLE_SCHEDULING:
+        match = re.search(iso_pattern_extract, SCHEDULE_BASE_DATETIME_ISO)
+        if match:
+            base_schedule_time_str = match.group(1)
+            offset_part = match.group(2)
+            # Validate if the offset is Z or +/-HH:MM
+            if offset_part == 'Z' or re.match(r"^[+-]\d{2}:\d{2}$", offset_part):
+                 base_schedule_offset_str = offset_part
+                 logging.info(f"Using schedule time '{base_schedule_time_str}' and offset '{base_schedule_offset_str}' from config.")
+            else:
+                 logging.warning(f"Offset part '{offset_part}' in SCHEDULE_BASE_DATETIME_ISO is invalid. Using default offset: {base_schedule_offset_str}")
+        else:
+            logging.warning(f"Could not parse time/offset from SCHEDULE_BASE_DATETIME_ISO ('{SCHEDULE_BASE_DATETIME_ISO}'). Using defaults: {base_schedule_time_str}{base_schedule_offset_str}")
+
+    total_successful_uploads = 0
+
+    for day_offset in range(iterations):
+        current_schedule_iso_for_day = None
+        day_log_prefix = ""
+
+        if ENABLE_SCHEDULING:
+            try:
+                # Calculate the publication date for the current loop day
+                publish_date = start_date_for_scheduling + timedelta(days=day_offset)
+                date_str = publish_date.strftime('%Y-%m-%d')
+                current_schedule_iso_for_day = f"{date_str}T{base_schedule_time_str}{base_schedule_offset_str}"
+                day_log_prefix = f"[Day {day_offset+1}/{iterations} - Target: {current_schedule_iso_for_day}] "
+                logging.info(f"--- Starting Upload Cycle for Day {day_offset+1}/{iterations} (Scheduled for: {current_schedule_iso_for_day}) ---")
+            except Exception as e:
+                 logging.error(f"Error calculating schedule date for day offset {day_offset}: {e}. Skipping this day's uploads.", exc_info=True)
+                 continue # Skip to the next day
+        else:
+            # If not scheduling, execute only once (day_offset=0)
+            logging.info(f"--- Starting Upload Cycle (Immediate Upload / Scheduling Disabled) ---")
+            day_log_prefix = "[Immediate Upload] "
+
+        # Fetch the list of unsent folders from the DB *before* processing languages for this day
+        # This ensures that if a video is processed for one language, it's not selected again
+        # for another language in the same day's run (if it somehow existed in multiple places/configs).
+        # NOTE: For V9 selection logic, this list is NOT used to filter eligible folders for selection.
+        # It's only relevant for knowing the overall state if needed for other purposes.
+        # get_unsent_quizzes(db_conn) # Call if you need this info for logging or other logic, but not for selection.
+
+        successful_uploads_this_day = 0
+        # Loop through languages for the current day
+        for lang_code, lang_config in LANGUAGES.items():
+            upload_result = process_language_for_day(
+                youtube_service=youtube_service,
+                db_conn=db_conn,
+                lang_code=lang_code,
+                lang_config=lang_config,
+                schedule_iso=current_schedule_iso_for_day,
+                day_log_prefix=day_log_prefix
+            )
+            if upload_result:
+                successful_uploads_this_day += 1
+                folder_name_sent, send_date_sent = upload_result
+                # Mark the quiz as sent in the DB if process_language_for_day returned success info
+                mark_quiz_as_sent(db_conn, folder_name_sent, send_date_sent)
+                total_successful_uploads += 1
+                # Re-fetch unsent list or remove the processed one if needed for strictness
+                # For simplicity, we rely on the DB update and refetching next day.
+                # If multiple languages could process the *same* folder (unlikely based on paths),
+                # you'd need more complex tracking here or within process_language_for_day.
+
+            # Small pause between languages within the same day (Optional)
+            # time.sleep(5)
+
+        # End of language loop for this day
+        logging.info(f"--- Finished Upload Cycle for Day {day_offset+1}/{iterations}. Successful uploads this cycle: {successful_uploads_this_day} ---")
+
+        # Pause between days (can be useful to avoid API limits or allow processing time)
+        if iterations > 1 and day_offset < iterations - 1:
+             wait_time_seconds = 60 # Example: 1 minute
+             logging.info(f"Pausing for {wait_time_seconds} seconds before starting next day's cycle...")
+             time.sleep(wait_time_seconds)
+
+     # 4. Final summary message and DB close
+    db_conn.close() # Close database connection
+    logging.info("Database connection closed.")
+
+    end_time = time.time()
+    duration = end_time - start_time
+    
+    minutes = int(duration // 60)
+    seconds = duration % 60
+    logging.info(f"--- YouTube Upload Script Finished ---")
+    logging.info(f"Total successful uploads across all days: {total_successful_uploads}")
+    logging.info(f"Total execution time: {minutes} minutes and {seconds:.2f} seconds")
+    if total_successful_uploads == 0:
+         logging.warning("No videos were successfully uploaded in this run. Check logs for errors (e.g., no eligible folders found, API quota exceeded, configuration issues).")
+
+
+if __name__ == "__main__":
+    # DEBUG: Added print to check if __main__ block is entered
+    print("DEBUG: Entering __main__ block.")
+    try:
+        main()
+    except KeyboardInterrupt:
+        logging.warning("Script execution interrupted by user (Ctrl+C).")
+        sys.exit(1)
+    except Exception as e:
+        # Final catch for any unhandled exception in main()
+        logging.critical(f"An unexpected critical error occurred in main execution: {e}", exc_info=True)
+        sys.exit(1)

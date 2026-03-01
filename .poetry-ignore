@@ -1,0 +1,37 @@
+# Arquivos e pastas ignorados pelo Poetry durante build
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+.env
+.venv
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+graphs/
+youtube_videos_cache.json
+*.pdf
+Relatorios/
+Relatórios/
+ENVIADOR DE VIDEOS X/
+ENVIADOR DE VIDEOS TIKTOK/
+DEPRECATED/
+

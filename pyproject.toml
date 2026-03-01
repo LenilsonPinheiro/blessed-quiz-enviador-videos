@@ -1,0 +1,118 @@
+[tool.poetry]
+name = "blessed-quiz-enviador-videos"
+version = "1.0.0"
+description = "Sistema de geração, envio e análise de vídeos para o canal Blessed Quiz no YouTube"
+authors = ["Blessed Quiz Team"]
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.10"
+
+# Google API
+google-api-python-client = "^2.144.0"
+google-auth-httplib2 = "^0.2.0"
+google-auth-oauthlib = "^1.2.0"
+protobuf = "^5.29.3"
+
+# Data Analysis & Reporting
+pandas = "^2.2.3"
+numpy = "^2.1.3"
+matplotlib = "^3.10.0"
+seaborn = "^0.13.2"
+reportlab = "^4.2.2"
+
+# Web Framework (Flask) - para relatórios e APIs
+flask = "^3.0.0"
+flask-cors = "^4.0.0"
+flask-login = "^0.6.3"
+flask-migrate = "^4.1.0"
+flask-sqlalchemy = "^3.1.1"
+flask-wtf = "^1.2.2"
+werkzeug = "^3.0.3"
+wtforms = "^3.2.1"
+
+# Database
+sqlalchemy = "^2.0.31"
+pyodbc = "^5.1.0"
+
+# Utilities
+jinja2 = "^3.1.4"
+markupsafe = "^2.1.5"
+pyyaml = "^6.0.2"
+certifi = "^2024.7.4"
+chardet = "^5.2.0"
+idna = "^3.7"
+python-dateutil = "^2.9.0"
+pytz = "^2024.2"
+requests = "^2.32.3"
+six = "^1.16.0"
+urllib3 = "^2.2.2"
+
+# System & Performance
+colorama = "^0.4.6"
+psutil = "^6.0.0"
+tqdm = "^4.66.5"
+
+# Rich - Terminal UI & Progress Bars
+rich = "^13.7.0"
+
+[tool.poetry.group.dev.dependencies]
+# Development & Testing
+black = "^24.8.0"
+coverage = "^7.12.0"
+flake8 = "^7.1.1"
+mypy = "^1.11.2"
+pytest = "^8.3.3"
+pytest-cov = "^7.0.0"
+pylint = "^3.2.6"
+
+# Scripts personalizados (opcional - requerem estrutura de pacote)
+# Para scripts standalone, use: poetry run python script.py
+# [tool.poetry.scripts]
+# report-generator = "report_generator:main"
+# youtube-sender = "BlessedQuizz_Short_youtube_sender_Choicer_V24:main"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 120
+target-version = ['py310', 'py311', 'py312', 'py313']
+include = '\.pyi?$'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=. --cov-report=term-missing --cov-report=html"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "*/tests/*",
+    "*/venv/*",
+    "*/__pycache__/*",
+    "*/site-packages/*"
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@abstractmethod"
+]
+

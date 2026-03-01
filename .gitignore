@@ -1,0 +1,157 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+
+# Poetry
+poetry.lock
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+*.log.*
+youtube_uploader_*.log
+twitter_uploader.log
+execucao_autonoma_*.txt
+teste_*.txt
+teste_*.log
+
+# Cache
+*.cache
+.cache/
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+.tox/
+.nox/
+.hypothesis/
+
+# Arquivos temporários
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+teste_*.txt
+teste_*.log
+debug_*.txt
+
+# Arquivos de configuração sensíveis
+token.json
+client_secret_*.json
+*.pem
+*.key
+*.crt
+
+# Arquivos de dados
+*.db-journal
+*.db-wal
+*.db-shm
+youtube_videos_cache.json
+*.cache.json
+
+# Relatórios gerados
+graphs/
+Relatórios de Envio/published-content-report/reports/
+*.pdf
+*.html
+*.csv
+
+# Arquivos de sessão
+flask_session/
+*.session
+
+# Arquivos de sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Arquivos de teste
+.pytest_cache/
+.coverage
+htmlcov/
+test_*.pyc
+
+# Arquivos de backup
+*.bak
+*.backup
+*_backup.*
+
+# Arquivos de input temporários
+input.txt
+*.flag
+
+# Arquivos de output temporários
+output_*.txt
+result_*.txt
+
+# Arquivos de gráficos temporários
+*.png
+*.jpg
+*.jpeg
+!README*.png
+!docs/*.png
+
+# Arquivos de relatório temporários
+report_*.pdf
+report_*.html
+report_*.csv
+
+# Arquivos de configuração local
+config_local.json
+.env
+.env.local
+
+# Arquivos de desenvolvimento
+*.dev
+*.test
+dev_*
+test_*
+
+# Arquivos de documentação gerada
+docs/_build/
+docs/.doctrees/
+
+# Arquivos de Python específicos do Windows
+*.pyw
+*.pyc
+
+# Arquivos de Poetry
+poetry.lock
+
+# Manter estrutura de pastas vazias
+!.gitkeep
