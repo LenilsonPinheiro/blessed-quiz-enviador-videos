@@ -2,6 +2,18 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [Segurança Git / PAT] - 2026-04-01
+
+### Corrigido
+- PATs reais removidos da documentação (`REGRAS_TOKEN_GITHUB_GLOBAL`, `ORDEM_GLOBAL`, `GUIA_TESTES`) e de `load_env_helper.py` (valor apenas via `.env` / `GITHUB_TOKEN`).
+- Histórico local condensado num único commit sobre `origin/main` para o push não transportar blobs antigos com segredos (alternativa ao `git filter-repo`, que falhou por corrupção de pack no ambiente Windows).
+
+### Importante
+- **Revogue no GitHub** qualquer PAT que tenha aparecido em commits antigos ou em chat (Settings → Developer settings → PAT).
+- Execute `git push -u origin main` na sua máquina se o push automático ficar à espera de credenciais.
+
+---
+
 ## [Automação Windows MultiSource] - 2026-04-01
 
 ### Adicionado
