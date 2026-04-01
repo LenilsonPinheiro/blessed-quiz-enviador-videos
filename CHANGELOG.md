@@ -2,6 +2,43 @@
 
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
+## [Automação Windows MultiSource] - 2026-04-01
+
+### Adicionado
+- Documentação **`AGENDAMENTO_WINDOWS_MULTISOURCE.md`** (tarefa agendada, wrapper por dia da semana, parâmetros, limitações).
+- Scripts PowerShell: `BlessedQuiz_wrapper_menu_por_dia.ps1`, `criar_tarefas_logon_shutdown_semana.ps1`, `instalar_agendamentos_com_boot_e_shutdown.ps1`, `remover_tarefas_logon_shutdown_semana.ps1`, `validar_agendamentos_semana.ps1`, atalhos silenciosos `atalho_silencioso_menu_7_1.ps1` e `atalho_silencioso_menu_1_1.ps1`.
+- Fluxo resiliente: `Register-ScheduledTask` → `schtasks /XML` → atalho na pasta Iniciar; tentativa de elevação UAC no instalador; modo `-NonInteractive` / `BLESSEDQUIZ_NONINTERACTIVE`.
+
+### Modificado
+- **`README.md`**: secção “Automação Windows (MultiSource)”.
+- **`INSTRUCOES_TAREFAS_AGENDADAS.md`**: nota no topo apontando para o fluxo MultiSource vs legado V26 (7+5).
+- **`DOCUMENTACAO_MULTISOURCE.md`**: secção de automação Windows e revisão da data de atualização.
+
+---
+
+## [Preparação para Testes] - 2026-02-27
+
+### Adicionado
+- ✅ **GUIA_TESTES_PROJETO.md** - Guia completo de testes do projeto
+  - Instruções detalhadas para execução de testes
+  - Checklist de validação
+  - Troubleshooting comum
+  - Configuração de ambiente para testes
+
+### Modificado
+- ✅ Projeto atualizado e validado para testes
+- ✅ Estrutura completa verificada
+- ✅ Todos os arquivos principais presentes e válidos
+- ✅ Sistema de testes configurado (12 arquivos de teste)
+
+### Status
+- ✅ Projeto pronto para execução de testes
+- ✅ Documentação completa disponível
+- ✅ Token GitHub configurado e funcionando
+- ✅ Commits locais salvos (10 commits à frente do origin)
+
+---
+
 ## [Regras] - 2026-02-27
 
 ### Adicionado

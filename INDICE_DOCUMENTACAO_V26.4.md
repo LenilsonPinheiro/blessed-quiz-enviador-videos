@@ -52,6 +52,8 @@ Se você é uma IA trabalhando neste projeto pela primeira vez, leia os document
 ### 🆕 Documentação MultiSource (V26.6-MultiSource)
 
 📄 **`DOCUMENTACAO_MULTISOURCE.md`** ⭐ **NOVO**
+
+📄 **`AGENDAMENTO_WINDOWS_MULTISOURCE.md`** — Tarefas agendadas e atalhos PowerShell para o MultiSource (2026-04-01).
 - Documentação completa do clone com busca multi-unidade
 - Configuração de unidades alternativas (D:, E:)
 - Configuração do Google Drive

@@ -155,3 +155,9 @@ poetry.lock
 
 # Manter estrutura de pastas vazias
 !.gitkeep
+
+# Helper com token (não commitado)
+load_env_helper.py
+
+# XML gerado pelo instalador do Agendador (importação manual opcional)
+BlessedQuiz_MultiSource_LogOnShutdown_export.xml

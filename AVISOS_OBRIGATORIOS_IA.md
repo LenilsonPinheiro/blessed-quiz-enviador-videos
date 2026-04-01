@@ -2,6 +2,23 @@
 
 ---
 
+## 🚨 ORDEM GLOBAL - TOKEN GITHUB (LEIA PRIMEIRO!)
+
+**⚠️ ORDEM CRÍTICA:** Antes de QUALQUER operação Git no GitHub:
+
+📄 **LEIA OBRIGATORIAMENTE:** `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md`
+
+**TOKEN GITHUB:**
+- **Valor:** Consulte `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` ou `README_TOKEN_GITHUB_PRIMEIRO.md`
+- **Onde está:** Arquivo `.env`, variável de ambiente `GITHUB_TOKEN`, memória permanente da IA
+- **Como usar:** Carregar do `.env` ou usar variável de ambiente
+- **NUNCA:** Commitar o token em arquivos
+- **CONSULTE:** `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` para o valor completo do token
+
+**CONSULTE:** `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` para informações completas.
+
+---
+
 ## 🏆 REGRA DE OURO - CÓPIAS E VERSÕES
 
 **⚠️ ATENÇÃO CRÍTICA:** Antes de criar clone, nova versão ou programa derivado, **LEIA OBRIGATORIAMENTE:**

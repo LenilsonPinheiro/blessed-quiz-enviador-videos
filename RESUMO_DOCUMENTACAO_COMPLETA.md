@@ -125,7 +125,28 @@ Este documento serve como **índice e resumo** de toda a documentação criada p
 
 ---
 
-### 7. test_multisource_search.py
+### 7. HISTORICO_COMPLETO_PROMPTS_E_RESPOSTAS.md ⭐
+
+**Propósito:** Histórico completo de TODOS os prompts do usuário e TODAS as respostas/soluções desde o início do projeto.
+
+**Conteúdo:**
+- ✅ Todos os prompts do usuário documentados
+- ✅ Todas as soluções implementadas
+- ✅ Contexto de cada mudança
+- ✅ Impacto de cada solução
+- ✅ Lições aprendidas
+- ✅ Padrões identificados
+- ✅ Evolução completa do projeto
+
+**Quando Usar:**
+- Para entender a evolução completa do projeto
+- Para rastrear decisões de design
+- Para entender contexto histórico
+- Para referência completa de prompts e respostas
+
+---
+
+### 8. test_multisource_search.py
 
 **Propósito:** Testes específicos para funcionalidades multi-unidade.
 
@@ -147,7 +168,7 @@ Este documento serve como **índice e resumo** de toda a documentação criada p
 
 ### Documentos Criados
 
-- **Total:** 7 documentos principais (+ testes)
+- **Total:** 8 documentos principais (+ testes)
 - **Linhas de Documentação:** ~4.500+
 - **Cobertura:** 100% dos componentes principais
 

@@ -3,17 +3,25 @@
 Script para validar TODOS os vídeos publicados no canal do YouTube.
 
 Este script:
-1. Busca todos os vídeos do canal
-2. Valida cada vídeo (título, legendas, status)
-3. Deleta vídeos defeituosos (opcional)
-4. Marca vídeos no banco para regeneração (se encontrados)
-5. Gera relatório completo
+1. Busca todos os vídeos do canal via YouTube Data API
+2. Valida cada vídeo conforme critérios:
+   - Vídeo existe e está acessível
+   - Tem título (não vazio)
+   - Tem legendas em idioma válido (pt, pt-BR, en, en-US, es, es-ES) quando exigido
+   - Não está deletado, com upload falho ou rejeitado
+   - (Opcional) Qualidade HD vs SD registrada
+3. Deleta vídeos defeituosos do YouTube (opcional)
+4. Marca vídeos no banco para regeneração (se encontrados no DB)
+5. Gera relatório completo (validation_report.txt)
 
 Uso:
-    python validate_all_published_videos.py [--dry-run] [--no-delete]
+    python validate_all_published_videos.py [--dry-run] [--no-delete] [--db-path CAMINHO]
     
     --dry-run: Apenas valida, não deleta nada
     --no-delete: Valida e reporta, mas não deleta vídeos defeituosos
+    --db-path: Caminho para Blessed_Quiz.db (se diferente do padrão no V26_MultiSource)
+
+Requisitos: Autenticação YouTube (token) e banco Blessed_Quiz.db acessível.
 """
 
 import sys
@@ -25,10 +33,14 @@ from typing import Optional
 # Adicionar o diretório atual ao path para importar módulos
 sys.path.insert(0, str(Path(__file__).parent))
 
-# Importar funções do script principal
-from BlessedQuizz_Short_youtube_sender_Choicer_V25 import (
-    get_authenticated_service, initialize_summary_data, connect_db, DB_PATH,
-    validate_all_published_videos, ConsoleColors, VIDEO_TYPES
+# Importar funções do script principal (V26 MultiSource - versão atual)
+from BlessedQuizz_Short_youtube_sender_Choicer_V26_MultiSource import (
+    get_authenticated_service,
+    initialize_summary_data,
+    connect_db,
+    DB_PATH,
+    validate_all_published_videos,
+    ConsoleColors,
 )
 
 # Configurar logging
@@ -105,10 +117,13 @@ def main():
                        help="Apenas valida, não deleta nada (modo de teste)")
     parser.add_argument("--no-delete", action="store_true",
                        help="Valida e reporta, mas não deleta vídeos defeituosos")
+    parser.add_argument("--db-path", type=str, default=None,
+                       help="Caminho alternativo para o banco Blessed_Quiz.db (opcional)")
     
     args = parser.parse_args()
     
     delete_defective = not (args.dry_run or args.no_delete)
+    db_path = Path(args.db_path) if args.db_path else DB_PATH
     
     logging.info("=" * 80)
     logging.info("VALIDATION OF ALL PUBLISHED VIDEOS")
@@ -139,7 +154,7 @@ def main():
         sys.exit(1)
     
     # Conectar ao banco
-    db_conn = connect_db(DB_PATH)
+    db_conn = connect_db(db_path)
     if not db_conn:
         logging.critical("Failed to connect to database. Exiting.")
         print(f"{ConsoleColors.FAIL}Falha na conexão com o banco de dados. Saindo.{ConsoleColors.ENDC}")

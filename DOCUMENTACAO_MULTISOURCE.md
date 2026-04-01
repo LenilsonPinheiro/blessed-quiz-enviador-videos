@@ -314,6 +314,14 @@ Para migrar do programa principal para o MultiSource:
 
 ---
 
+## ⏰ Automação no Windows (Agendador de Tarefas)
+
+Para executar o MultiSource em **logon**, opcionalmente no **arranque** e no **pedido de desligamento** (evento do sistema), com menus **7+1** (segunda–sexta) e **1+1** (sábado–domingo), use os scripts PowerShell documentados em **`AGENDAMENTO_WINDOWS_MULTISOURCE.md`**.
+
+Instalação típica: `.\instalar_agendamentos_com_boot_e_shutdown.ps1` (aceitar UAC se solicitado).
+
+---
+
 ## 📚 Referências
 
 - Programa Principal: `BlessedQuizz_Short_youtube_sender_Choicer_V26.py`
@@ -322,7 +330,7 @@ Para migrar do programa principal para o MultiSource:
 
 ---
 
-**Última Atualização:** 2026-02-27  
-**Versão:** 1.0  
+**Última Atualização:** 2026-04-01  
+**Versão:** 1.1  
 **Status:** ✅ Completo
 

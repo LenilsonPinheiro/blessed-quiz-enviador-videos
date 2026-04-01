@@ -425,14 +425,69 @@ from pathlib import Path
 from typing import Optional, Tuple, List, Dict, Any, Set, cast
 from datetime import datetime, timedelta, date, timezone
 
-# Importações adicionais para Google Drive e busca multi-unidade
+# --- Console Colors (definido cedo para uso em tratamentos de import) ---
+class ConsoleColors:
+    HEADER = '\033[95m'
+    OKBLUE = '\033[94m'
+    OKCYAN = '\033[96m'
+    OKGREEN = '\033[92m'
+    WARNING = '\033[93m'
+    FAIL = '\033[91m'
+    ENDC = '\033[0m'
+    BOLD = '\033[1m'
+    UNDERLINE = '\033[4m'
+
+def _safe_install_requests() -> bool:
+    """Tenta instalar 'requests' via pip. Retorna True se import passar após instalação."""
+    try:
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "requests", "-q"],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return True
+    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+
+# --- Dependências OBRIGATÓRIAS (YouTube API) — verificar primeiro para saída limpa ---
 try:
-    import requests
+    import google.oauth2.credentials  # type: ignore
+    import google_auth_oauthlib.flow  # type: ignore
+    from googleapiclient.discovery import build  # type: ignore
+    from googleapiclient.errors import HttpError  # type: ignore
+    from googleapiclient.http import MediaFileUpload  # type: ignore
+    from google.auth.transport.requests import Request  # type: ignore
+except (ImportError, ModuleNotFoundError) as e:
+    _msg = str(e)
+    _missing = _msg.split("'")[-2] if "'" in _msg else "google"
+    _red = getattr(ConsoleColors, "FAIL", "\033[91m")
+    _yel = getattr(ConsoleColors, "WARNING", "\033[93m")
+    _cy = getattr(ConsoleColors, "OKCYAN", "\033[96m")
+    _end = getattr(ConsoleColors, "ENDC", "\033[0m")
+    print(f"{_red}Erro: dependências obrigatórias não instaladas.{_end}")
+    print(f"{_yel}Módulo faltando: {_missing}{_end}")
+    print("\nInstale as dependências do projeto:")
+    print(f"  {_cy}poetry install{_end}   (recomendado, na pasta do projeto)")
+    print("  ou")
+    print(f"  {_cy}pip install google-api-python-client google-auth-oauthlib google-auth-httplib2{_end}")
+    sys.exit(1)
+
+# Importações opcionais (Google Drive, requests, Rich) — só avisos se faltar
+REQUESTS_AVAILABLE = False
+try:
+    import requests  # noqa: F401
     REQUESTS_AVAILABLE = True
 except ImportError:
-    REQUESTS_AVAILABLE = False
-    logging.warning("⚠️ Biblioteca 'requests' não disponível. Suporte ao Google Drive desabilitado.")
-    print(f"{ConsoleColors.WARNING}⚠️ AVISO: Biblioteca 'requests' não encontrada. Instale com: pip install requests{ConsoleColors.ENDC}")
+    try:
+        if _safe_install_requests():
+            import requests  # noqa: F401
+            REQUESTS_AVAILABLE = True
+    except ImportError:
+        pass
+    if not REQUESTS_AVAILABLE:
+        logging.warning("⚠️ Biblioteca 'requests' não disponível. Suporte ao Google Drive desabilitado.")
+        print(f"{ConsoleColors.WARNING}⚠️ AVISO: Biblioteca 'requests' não encontrada. Instale com: pip install requests{ConsoleColors.ENDC}")
 
 try:
     from googleapiclient.discovery import build as gdrive_build
@@ -459,21 +514,11 @@ try:
     RICH_AVAILABLE = True
 except ImportError as e:
     RICH_AVAILABLE = False
-    # Log do erro para debug
-    import sys
     print(f"DEBUG: Erro ao importar Rich: {e}", file=sys.stderr)
     # Fallback: Create minimal console class
     class Console:
         def __init__(self): pass
         def print(self, *args, **kwargs): print(*args, **kwargs)
-
-# Google API Libraries
-import google.oauth2.credentials # type: ignore
-import google_auth_oauthlib.flow # type: ignore
-from googleapiclient.discovery import build # type: ignore
-from googleapiclient.errors import HttpError # type: ignore
-from googleapiclient.http import MediaFileUpload # type: ignore
-from google.auth.transport.requests import Request # type: ignore
 
 # Initialize Rich Console
 # No Windows PowerShell, precisamos garantir que o console detecte corretamente o terminal
@@ -490,18 +535,6 @@ if RICH_AVAILABLE:
         logging.warning(f"Erro ao inicializar Rich Console: {e}")
 else:
     console = Console()  # Fallback class
-
-# --- Console Color Definitions ---
-class ConsoleColors:
-    HEADER = '\033[95m'
-    OKBLUE = '\033[94m'
-    OKCYAN = '\033[96m'
-    OKGREEN = '\033[92m'
-    WARNING = '\033[93m'
-    FAIL = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
-    UNDERLINE = '\033[4m'
 
 # --- Configuration Section ---
 # Centralized configuration variables for easy modification.
@@ -662,8 +695,27 @@ def get_quota_status(summary_data: Dict[str, Any]) -> Dict[str, Any]:
         'can_upload_video': remaining >= QUOTA_COSTS['video_upload']  # ~1600 unidades
     }
 
-# Database Configuration
-DB_PATH = Path(r'G:\Outros computadores\DELL ALIENWARE\python\Blessed_Quiz\GERA SALMOS\Blessed_Quiz.db')
+# Database Configuration (override via env BLESSED_QUIZ_DB_PATH)
+_DB_PATH_DEFAULT = Path(r'G:\Outros computadores\DELL ALIENWARE\python\Blessed_Quiz\GERA SALMOS\Blessed_Quiz.db')
+
+def _resolve_db_path() -> Path:
+    """Resolve DB path: env var > default se existir > relativo ao script (GERA SALMOS/Blessed_Quiz.db) > default."""
+    env_path = os.environ.get("BLESSED_QUIZ_DB_PATH")
+    if env_path:
+        p = Path(env_path)
+        if p.is_file():
+            return p
+        return p  # usar mesmo se não existir (erro claro depois)
+    if _DB_PATH_DEFAULT.is_file():
+        return _DB_PATH_DEFAULT
+    # Fallback: pasta irmã do ENVIADOR DE VIDEOS (ex.: PROJETO Blessed_Quiz/GERA SALMOS/Blessed_Quiz.db)
+    _script_dir = Path(__file__).resolve().parent
+    _relative_db = _script_dir.parent / "GERA SALMOS" / "Blessed_Quiz.db"
+    if _relative_db.is_file():
+        return _relative_db
+    return _DB_PATH_DEFAULT
+
+DB_PATH = _resolve_db_path()
 DB_TABLE_QUIZZES = 'Quizzes'
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -2698,7 +2750,7 @@ def find_path_in_alternative_drives(original_path: Path) -> Optional[Path]:
     o diretório principal não está disponível.
     
     Args:
-        original_path: Caminho original (ex: D:\Medias Blessed Quiz\Shorts\PT-BR)
+        original_path: Caminho original (ex: D:\\Medias Blessed Quiz\\Shorts\\PT-BR)
     
     Returns:
         Path válido se encontrado em unidade alternativa, None caso contrário
@@ -2800,7 +2852,7 @@ def access_google_drive_folder(shared_link: str, folder_name: str = "") -> Optio
     
     Para usar esta funcionalidade:
     1. Configure o Google Drive File Stream ou Backup and Sync
-    2. O caminho local geralmente é: C:\Users\[USER]\Google Drive\...
+    2. O caminho local geralmente é: C:\\Users\\[USER]\\Google Drive\\...
     3. Configure o link compartilhado em GOOGLE_DRIVE_SHARED_LINKS
     
     Args:
@@ -5311,7 +5363,7 @@ def find_video_in_database(db_conn: sqlite3.Connection, video_id: str) -> Option
                 
                 if "video_id_youtube" not in columns:
                     continue
-            except:
+            except Exception:
                 continue
             
             # Buscar o vídeo
@@ -6969,10 +7021,11 @@ def main():
             
             db_conn = connect_db(DB_PATH)
             if not db_conn:
-                # ... (error handling identical to original)
                 err_msg = "Database connection failed. Exiting."
                 logging.critical(err_msg)
                 print(f"{ConsoleColors.FAIL}{ConsoleColors.BOLD}{err_msg}{ConsoleColors.ENDC}")
+                print(f"{ConsoleColors.WARNING}Caminho tentado: {DB_PATH}{ConsoleColors.ENDC}")
+                print(f"{ConsoleColors.WARNING}Para usar outro arquivo, defina: BLESSED_QUIZ_DB_PATH=<caminho>{ConsoleColors.ENDC}")
                 summary_data["errors_encountered"].append(("Initialization", "DB Connection Failed", err_msg))
                 summary_data["final_status_message"] = "FAILED: Database connection error."
                 exit_code = 1
@@ -7440,6 +7493,8 @@ def main():
             err_msg = "Database connection failed. Exiting."
             logging.critical(err_msg)
             print(f"{ConsoleColors.FAIL}{ConsoleColors.BOLD}{err_msg}{ConsoleColors.ENDC}")
+            print(f"{ConsoleColors.WARNING}Caminho tentado: {DB_PATH}{ConsoleColors.ENDC}")
+            print(f"{ConsoleColors.WARNING}Para usar outro arquivo, defina a variável de ambiente: BLESSED_QUIZ_DB_PATH=<caminho>{ConsoleColors.ENDC}")
             summary_data["errors_encountered"].append(("Initialization", "DB Connection Failed", err_msg))
             summary_data["final_status_message"] = "FAILED: Database connection error."
             exit_code = 1
@@ -7972,7 +8027,7 @@ def main():
                         # Conexão foi fechada, tentar reabrir
                         try:
                             db_conn_valid = connect_db(DB_PATH)
-                        except:
+                        except Exception:
                             db_conn_valid = None
                 
                 report_result = run_report_generator(
@@ -7995,41 +8050,47 @@ def main():
 
         # --- Execute X (Twitter) Uploader Script if configured ---
         if EXECUTE_X_UPLOADER_SCRIPT:
-            logging.info(f"--- Attempting to execute X (Twitter) uploader script: {X_UPLOADER_SCRIPT_NAME} ---")
-            print(f"'''{ConsoleColors.OKBLUE}--- Attempting to execute X (Twitter) uploader script: {X_UPLOADER_SCRIPT_NAME} ---{ConsoleColors.ENDC}'''")
-            try:
-                current_script_dir = Path(__file__).resolve().parent
-                path_to_x_script = current_script_dir / X_UPLOADER_SUBDIR / X_UPLOADER_SCRIPT_NAME
-                if path_to_x_script.is_file():
-                    logging.info(f"Executing: {sys.executable} {str(path_to_x_script)}")
-                    # Passa o número de uploads e um arquivo de controle de espera para o script do X.
-                    num_uploads_arg = str(summary_data.get("successful_uploads", 0))
-                    wait_file_path = str(current_script_dir / X_UPLOADER_SUBDIR / "twitter_wait.flag")
-
-                    # A saída do script do X será exibida diretamente no console para feedback em tempo real.
-                    # O parâmetro `capture_output` foi removido para permitir isso.
-                    result = subprocess.run([sys.executable, str(path_to_x_script), num_uploads_arg, "--wait-file", wait_file_path], check=False, text=True)
-                    
-                    if result.returncode == 0:
-                        summary_data["x_uploader_status"] = f"Successfully executed (exit code {result.returncode})."
+            # Verificar se tweepy está instalado antes de rodar o script X (evita traceback no console)
+            _tweepy_ok = subprocess.run(
+                [sys.executable, "-c", "import tweepy"],
+                capture_output=True,
+                timeout=5,
+            ).returncode == 0
+            if not _tweepy_ok:
+                summary_data["x_uploader_status"] = "Skipped: tweepy not installed (pip install tweepy)"
+                logging.warning("X (Twitter) uploader script skipped: tweepy not installed.")
+                print(f"{ConsoleColors.WARNING}X (Twitter) uploader ignorado: módulo 'tweepy' não instalado. Instale com: pip install tweepy{ConsoleColors.ENDC}")
+            else:
+                logging.info(f"--- Attempting to execute X (Twitter) uploader script: {X_UPLOADER_SCRIPT_NAME} ---")
+                print(f"'''{ConsoleColors.OKBLUE}--- Attempting to execute X (Twitter) uploader script: {X_UPLOADER_SCRIPT_NAME} ---{ConsoleColors.ENDC}'''")
+                try:
+                    current_script_dir = Path(__file__).resolve().parent
+                    path_to_x_script = current_script_dir / X_UPLOADER_SUBDIR / X_UPLOADER_SCRIPT_NAME
+                    if path_to_x_script.is_file():
+                        logging.info(f"Executing: {sys.executable} {str(path_to_x_script)}")
+                        num_uploads_arg = str(summary_data.get("successful_uploads", 0))
+                        wait_file_path = str(current_script_dir / X_UPLOADER_SUBDIR / "twitter_wait.flag")
+                        result = subprocess.run([sys.executable, str(path_to_x_script), num_uploads_arg, "--wait-file", wait_file_path], check=False, text=True)
+                        if result.returncode == 0:
+                            summary_data["x_uploader_status"] = f"Successfully executed (exit code {result.returncode})."
+                        else:
+                            x_err_msg = f"Finished with non-zero exit code {result.returncode}. Check X uploader logs."
+                            summary_data["x_uploader_status"] = x_err_msg
+                            summary_data["errors_encountered"].append(("X Uploader", "ExecutionError", f"Script {X_UPLOADER_SCRIPT_NAME} exit code {result.returncode}"))
+                            if exit_code == 0 : exit_code = 2
                     else:
-                        x_err_msg = f"Finished with non-zero exit code {result.returncode}. Check X uploader logs."
+                        x_err_msg = f"X Uploader script not found at: {str(path_to_x_script)}"
+                        logging.error(x_err_msg)
                         summary_data["x_uploader_status"] = x_err_msg
-                        summary_data["errors_encountered"].append(("X Uploader", "ExecutionError", f"Script {X_UPLOADER_SCRIPT_NAME} exit code {result.returncode}"))
-                        if exit_code == 0 : exit_code = 2 # If main script was fine, but X failed, mark as partial success
-                else:
-                    x_err_msg = f"X Uploader script not found at: {str(path_to_x_script)}"
-                    logging.error(x_err_msg)
-                    summary_data["x_uploader_status"] = x_err_msg
-                    summary_data["errors_encountered"].append(("X Uploader", "File Not Found", x_err_msg))
+                        summary_data["errors_encountered"].append(("X Uploader", "File Not Found", x_err_msg))
+                        if exit_code == 0 : exit_code = 2
+                except Exception as e_x:
+                    x_err_msg = f"Failed to execute X (Twitter) uploader script: {e_x}"
+                    logging.error(x_err_msg, exc_info=True)
+                    print(f"{ConsoleColors.FAIL}{x_err_msg}{ConsoleColors.ENDC}")
+                    summary_data["x_uploader_status"] = f"Failed to execute: {e_x}"
+                    summary_data["errors_encountered"].append(("X Uploader", "ExecutionError", f"Failed to run: {e_x}"))
                     if exit_code == 0 : exit_code = 2
-            except Exception as e_x:
-                x_err_msg = f"Failed to execute X (Twitter) uploader script: {e_x}"
-                logging.error(x_err_msg, exc_info=True)
-                print(f"{ConsoleColors.FAIL}{x_err_msg}{ConsoleColors.ENDC}")
-                summary_data["x_uploader_status"] = f"Failed to execute: {e_x}"
-                summary_data["errors_encountered"].append(("X Uploader", "ExecutionError", f"Failed to run: {e_x}"))
-                if exit_code == 0 : exit_code = 2
         else:
             summary_data["x_uploader_status"] = "Execution disabled by configuration."
 

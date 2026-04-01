@@ -22,6 +22,22 @@ Este documento serve como **referência completa e obrigatória** para todas as 
 
 ---
 
+## 🚨 ORDEM GLOBAL - TOKEN GITHUB (LEIA PRIMEIRO!)
+
+**⚠️ ORDEM CRÍTICA:** Antes de QUALQUER operação Git no GitHub:
+
+📄 **LEIA OBRIGATORIAMENTE:** `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md`
+
+**TOKEN GITHUB:**
+- **Valor:** Consulte `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` ou arquivo `.env`
+- **Onde está:** Arquivo `.env`, variável de ambiente `GITHUB_TOKEN`, memória permanente da IA
+- **Como usar:** Carregar do `.env` ou usar variável de ambiente
+- **NUNCA:** Commitar o token em arquivos
+
+**CONSULTE:** `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` para informações completas.
+
+---
+
 ## 🏆 REGRA DE OURO - CÓPIAS E VERSÕES
 
 **⚠️ ATENÇÃO CRÍTICA:** Antes de criar clone, nova versão ou programa derivado:
@@ -151,6 +167,8 @@ Sistema automatizado completo para gerenciamento de upload de vídeos para múlt
 - `ENABLE_GOOGLE_DRIVE_SEARCH` - Habilitar/desabilitar busca no Google Drive
 
 **Consulte:** `DOCUMENTACAO_MULTISOURCE.md` para detalhes completos.
+
+**Agendador Windows (logon / boot / desligamento, menus por dia da semana):** `AGENDAMENTO_WINDOWS_MULTISOURCE.md` — instalador `instalar_agendamentos_com_boot_e_shutdown.ps1`, wrapper `BlessedQuiz_wrapper_menu_por_dia.ps1`.
 
 #### Funcionalidades Principais
 

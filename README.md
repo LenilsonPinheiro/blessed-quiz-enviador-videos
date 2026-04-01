@@ -1,8 +1,26 @@
 # Blessed Quiz - Enviador de Vídeos
 
+---
+
+## 🚨 ORDEM GLOBAL - TOKEN GITHUB (LEIA PRIMEIRO!)
+
+**⚠️ ORDEM CRÍTICA PARA TODAS AS IAs:**
+
+**CONSULTE OBRIGATORIAMENTE:** `README_TOKEN_GITHUB_PRIMEIRO.md` ou `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` para informações completas sobre o token GitHub, incluindo valor e localização.
+
+**O token está disponível em:**
+1. Arquivo `.env` (variável `GITHUB_TOKEN`)
+2. Variável de ambiente `GITHUB_TOKEN`
+3. Memória permanente da IA
+4. Helper Python `load_env_helper.py`
+
+---
+
 ⚠️ **AVISO OBRIGATÓRIO PARA IAs E DESENVOLVEDORES**: Antes de qualquer modificação, leia o arquivo **AVISOS_OBRIGATORIOS_IA.md**. Este documento contém todas as regras, personas e processos obrigatórios para trabalhar neste projeto.
 
 📚 **DOCUMENTAÇÃO COMPLETA**: Para documentação detalhada de funcionalidades, arquitetura, requisitos funcionais e não funcionais, consulte **DOCUMENTACAO_COMPLETA.md** (consolidada e atualizada).
+
+📄 **MVP E REQUISITOS RESUMIDOS**: Versão resumida (só RF/RNF, MVP, o que faz/não faz): **MVP_REQUISITOS_RESUMIDO.md**, página **docs/mvp-requisitos.html** e **MVP_REQUISITOS_RESUMIDO.docx** (gerar com `python scripts/generate_mvp_docx.py`).
 
 🤖 **DOCUMENTAÇÃO PARA IA**: Para IAs que trabalham neste projeto, consulte **DOCUMENTACAO_IA_COMPLETA.md** - documentação completa e detalhada de todos os programas, histórico de evolução e regras de atualização obrigatória.
 
@@ -92,6 +110,16 @@ Com isso, sempre que você executar um script Python (`.py`) dentro do VSCode (p
 -   `Relatórios de Envio/published-content-report/src/main.py`: Sistema de relatórios de conteúdo publicado.
 -   `pyproject.toml`: Configuração do Poetry com todas as dependências do projeto.
 -   `run.bat`: (Não recomendado para uso manual) Script de lote para automatizar tarefas de setup. Prefira seguir o guia de setup manual acima.
+
+### Automação Windows (MultiSource — agendador e atalhos)
+
+- **`AGENDAMENTO_WINDOWS_MULTISOURCE.md`** — Guia completo: tarefa `BlessedQuiz_MultiSource_LogOnShutdown` (logon, boot opcional, evento de desligamento), wrapper por dia da semana (seg–sex **7+1**, fim de semana **1+1**), fallbacks e testes.
+- **`instalar_agendamentos_com_boot_e_shutdown.ps1`** — Instalação principal (tenta elevação UAC).
+- **`BlessedQuiz_wrapper_menu_por_dia.ps1`** — Wrapper chamado pelo Agendador.
+- **`atalho_silencioso_menu_7_1.ps1`** / **`atalho_silencioso_menu_1_1.ps1`** — Execução manual silenciosa com menus fixos.
+- **`validar_agendamentos_semana.ps1`** — Validação local sem registar tarefas.
+
+O fluxo antigo com `executar_opcao_7_e_5.bat` e horários 12:00/15:55 continua descrito em **`INSTRUCOES_TAREFAS_AGENDADAS.md`** (script V26 clássico, não MultiSource).
 
 ## 🧪 Testes
 

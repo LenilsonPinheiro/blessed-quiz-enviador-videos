@@ -1,5 +1,9 @@
 # Instruções para Criar Tarefas Agendadas
 
+> **MultiSource (recomendado para o clone atual):** fluxo novo com menus **7+1** em dias úteis e **1+1** ao fim de semana, logon/boot/desligamento, PowerShell e fallbacks. Consulte **`AGENDAMENTO_WINDOWS_MULTISOURCE.md`** e execute **`instalar_agendamentos_com_boot_e_shutdown.ps1`**.
+>
+> O conteúdo abaixo refere-se ao cenário **legado**: script **`BlessedQuizz_Short_youtube_sender_Choicer_V26.py`** com opções **7 e 5** e tarefas por horário fixo.
+
 ## Objetivo
 Criar tarefas agendadas no Windows para executar automaticamente o script Blessed Quiz com:
 - **Opção 7**: Agendamento Triplo Balanceado (9 vídeos/dia)

@@ -19,20 +19,31 @@
 
 ## 🔐 Token GitHub (Regra Permanente)
 
+**Token Atual:** Consulte `ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md` ou arquivo `.env`
+
 **TODAS AS IAs DEVEM USAR ESTE TOKEN PARA OPERAÇÕES GIT:**
 
+**Localização:**
+- Arquivo `.env` na raiz do projeto (já está no `.gitignore`)
+- Variável de ambiente `GITHUB_TOKEN`
+- Memória permanente da IA
+
+**Para usar:**
 ```powershell
-$env:GITHUB_TOKEN='[TOKEN_AQUI]'
+# Método 1: Arquivo .env (recomendado - carregado automaticamente)
+# Método 2: Variável de ambiente
+# Consulte ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md ou arquivo .env para o token
+$env:GITHUB_TOKEN='[CONSULTE_DOCUMENTACAO_PARA_TOKEN]'
 ```
 
 **Nome:** Cursor (repo workflow)  
-**Permissões:** repo (Full control), workflow (Update GitHub Action workflows)  
+**Permissões:** repo (Full control), workflow (Update GitHub Action workflows), admin:org, etc.  
 **Expiração:** Nunca  
 **Gerenciar:** https://github.com/settings/tokens
 
 **⚠️ REGRA DE OURO:** Sempre configurar este token antes de qualquer operação Git no GitHub.
 
-**Consulte:** `REGRAS_GIT_TOKEN_PERMANENTE.md` para detalhes completos.
+**Consulte:** `REGRAS_TOKEN_GITHUB_GLOBAL.md` para detalhes completos.
 
 ---
 
@@ -85,7 +96,8 @@ fi
 
 ```powershell
 # Configurar token (SEMPRE fazer isso primeiro)
-$env:GITHUB_TOKEN='[TOKEN_AQUI]'
+# Consulte ORDEM_GLOBAL_TOKEN_GITHUB_TODAS_IAS.md ou arquivo .env para o token
+$env:GITHUB_TOKEN='[CONSULTE_DOCUMENTACAO_PARA_TOKEN]'
 
 # Criar via API
 python criar_repositorio_github.py
