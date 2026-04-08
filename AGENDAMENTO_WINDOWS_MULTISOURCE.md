@@ -27,6 +27,8 @@ A lógica está em **`BlessedQuiz_wrapper_menu_por_dia.ps1`** (data do sistema n
 | `remover_tarefas_logon_shutdown_semana.ps1` | Remove a tarefa (`Unregister` e `schtasks /Delete`) e o atalho de fallback na pasta **Iniciar**. |
 | `atalho_silencioso_menu_7_1.ps1` / `atalho_silencioso_menu_1_1.ps1` | Atalhos manuais sempre **7+1** ou **1+1** (janela oculta). |
 | `validar_agendamentos_semana.ps1` | Validação local (`-TestOnly` / `-VerifyOnly`) sem alterar o Agendador. |
+| `Executar_BlessedQuiz_Menu_7_e_1.cmd` / `Executar_BlessedQuiz_Menu_1_e_1.cmd` | **Duplo clique** na Área de trabalho (ou em qualquer pasta): chamam o `.ps1` com caminho fixo e `ExecutionPolicy Bypass`. |
+| `copiar_atalhos_para_area_trabalho.ps1` | Copia os dois `.cmd` para a Área de trabalho (inclui `Desktop` e `OneDrive\Desktop` quando existir). |
 | `BlessedQuiz_MultiSource_LogOnShutdown_export.xml` | Gerado em caso de falha de registo; pode **Importar tarefa** no Agendador. |
 
 ---

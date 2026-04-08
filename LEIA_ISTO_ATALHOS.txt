@@ -1,0 +1,32 @@
+ATALHOS BLESSED QUIZ — LEIA ISTO
+=================================
+
+RECOMENDADO (ve tudo na consola, pausa no fim):
+  Duplo clique em:
+    ABRIR_Menu7_1_VISIVEL.cmd   → menu 7 + 1
+    ABRIR_Menu1_1_VISIVEL.cmd   → menu 1 + 1
+
+  (Estes ficheiros estao na pasta do projeto; copie-os para a Area de Trabalho
+   com:  copiar_atalhos_para_area_trabalho.ps1)
+
+NA PASTA DO PROJETO:
+  Run_Menu_7_1.cmd / Run_Menu_1_1.cmd  → abre com janela visivel (pwsh ou powershell 5.1)
+
+SILENCIOSO (segundo plano, para Area de Trabalho):
+  Executar_BlessedQuiz_Menu_7_e_1.cmd
+  Executar_BlessedQuiz_Menu_1_e_1.cmd
+
+PowerShell (qualquer pasta), menu 7+1 visivel:
+  powershell -ExecutionPolicy Bypass -File "g:\Outros computadores\DELL ALIENWARE\python\PROJETO Blessed_Quiz\ENVIADOR DE VIDEOS\Menu7_1_Aqui.ps1"
+
+Ou, na pasta ENVIADOR DE VIDEOS:
+  .\Menu7_1_Aqui.ps1
+
+Correcoes aplicadas:
+  - Caminho do script resolvido sem falhas (PSCommandPath / MyInvocation).
+  - Start-Process ja nao passa aspas a mais no -File (isso quebrava o arranque oculto).
+  - Python: pasta do projeto com Push-Location antes de correr o .py.
+  - Python 3.13 na lista de procura.
+  - Processo oculto tenta pwsh.exe primeiro, senao Windows PowerShell.
+
+Se ainda falhar: abra ABRIR_Menu7_1_VISIVEL.cmd e leia a mensagem antes da pausa.
